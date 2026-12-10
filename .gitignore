@@ -1,0 +1,32 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+.dart_tool/
+.flutter-plugins*
+*.iml
+
+# Environment and secrets (SEC-23) - never commit real values
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+infra/secrets/
+
+# Test identity documents (SEC-67): only synthetic data, registered in docs/dataset-register.md
+test-data/private/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+.local-pg/

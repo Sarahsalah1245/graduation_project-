@@ -1,0 +1,491 @@
+// Fenak ERD (S0 task 3) – the 17 MVP entities decided in Revision 3:
+// 15 original entities + StatusHistory + AuditLog (PRO-03), plus technical tables
+// (RefreshToken, MechanicExpertise, PartCompatibility).
+// Vendor (Revision 4) and Payment (Revision 5) entities are added by migrations in S11 / S10A,
+// not before (Implementation.md 5: do not implement later-sprint features prematurely).
+// All timestamps are stored in UTC (PRO-11); display and business rules use Africa/Cairo.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  MECHANIC
+  VENDOR
+  ADMIN
+}
+
+enum AdminLevel {
+  VERIFIER
+  SUPER_ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum AuthProvider {
+  PHONE
+  GOOGLE
+  APPLE
+}
+
+enum Language {
+  ar
+  en
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum DocumentType {
+  ID_FRONT
+  ID_BACK
+  DRIVING_LICENCE
+  SELFIE
+  EXPERIENCE_PROOF
+}
+
+enum RequestType {
+  ROUTINE
+  EMERGENCY
+}
+
+enum RequestStatus {
+  SUBMITTED
+  AWAITING_ACCEPTANCE
+  ACCEPTED
+  ON_THE_WAY
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  TAKEN // another mechanic accepted first (emergency fan-out)
+  WITHDRAWN // closed because the request was cancelled / expired
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  MOBILE_WALLET
+  FENAK_WALLET
+}
+
+enum PartOrderStatus {
+  REQUESTED
+  ACKNOWLEDGED
+  CANCELLED
+}
+
+enum ReportTargetType {
+  MECHANIC
+  CUSTOMER
+  REVIEW
+  REQUEST
+}
+
+enum ReportStatus {
+  NEW
+  UNDER_REVIEW
+  RESOLVED
+}
+
+enum ConsentPurpose {
+  REGISTRATION
+  SELFIE_BIOMETRIC
+}
+
+/// 1. User – one role per account (BR-01); verified phone unique (BR-02, RC-01).
+model User {
+  id              String        @id @default(uuid()) @db.Uuid
+  role            Role
+  phone           String        @unique // E.164, Egyptian mobile only in v1
+  phoneVerifiedAt DateTime?
+  email           String?       @unique
+  passwordHash    String?
+  authProvider    AuthProvider  @default(PHONE)
+  firstName       String        @db.VarChar(50)
+  lastName        String        @db.VarChar(50)
+  language        Language      @default(ar)
+  photoRef        String?
+  accountStatus   AccountStatus @default(ACTIVE)
+  adminLevel      AdminLevel?
+  mfaSecret       String? // TOTP secret for admins (SD-04)
+  tokenVersion    Int           @default(0) // bump to revoke every session (SEC-09)
+  lastLoginAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  consents          Consent[]
+  deviceTokens      DeviceToken[]
+  refreshTokens     RefreshToken[]
+  vehicles          Vehicle[]
+  mechanicProfile   MechanicProfile?
+  requests          ServiceRequest[]  @relation("CustomerRequests")
+  assignedRequests  ServiceRequest[]  @relation("AssignedRequests")
+  offers            RequestOffer[]
+  messages          ChatMessage[]
+  reviewsWritten    Review[]          @relation("ReviewAuthor")
+  reviewsReceived   Review[]          @relation("ReviewMechanic")
+  reports           Report[]
+  partOrders        PartOrderRequest[]
+
+  @@map("users")
+}
+
+/// 2. Consent – versioned notice acceptance (BR-03, SEC-32).
+model Consent {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @db.Uuid
+  purpose       ConsentPurpose @default(REGISTRATION)
+  noticeVersion String         @db.VarChar(20)
+  language      Language
+  acceptedAt    DateTime       @default(now())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("consents")
+}
+
+/// 3. DeviceToken – FCM token per device (F-14).
+model DeviceToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  token      String   @unique
+  platform   String   @db.VarChar(10)
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("device_tokens")
+}
+
+/// Technical: refresh tokens, rotated on every use; reuse of a rotated token revokes the family (SEC-09).
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  familyId   String    @db.Uuid
+  tokenHash  String    @unique
+  audience   String    @db.VarChar(20)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  rotatedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+/// 4. Vehicle – soft-deleted so history stays meaningful (GAP-16); requests keep a snapshot.
+model Vehicle {
+  id        String    @id @default(uuid()) @db.Uuid
+  ownerId   String    @db.Uuid
+  make      String    @db.VarChar(40)
+  model     String    @db.VarChar(40)
+  year      Int       @db.SmallInt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  requests  ServiceRequest[]
+
+  @@index([ownerId])
+  @@map("vehicles")
+}
+
+/// 5. MechanicProfile – verification, expertise, availability, location, reputation.
+model MechanicProfile {
+  userId             String             @id @db.Uuid
+  verificationStatus VerificationStatus @default(PENDING)
+  rejectionReason    String?            @db.VarChar(300)
+  resubmissionCount  Int                @default(0)
+  submittedAt        DateTime?
+  decidedAt          DateTime?
+  carMakes           String[]           @default([])
+  roadsideOptIn      Boolean            @default(false)
+  isAvailable        Boolean            @default(false)
+  currentLat         Decimal?           @db.Decimal(9, 6)
+  currentLng         Decimal?           @db.Decimal(9, 6)
+  locationUpdatedAt  DateTime?
+  ratingsCount       Int                @default(0)
+  avgRating          Decimal?           @db.Decimal(3, 2) // null = unrated (shown as 5.0, never averaged)
+  completedCount     Int                @default(0)
+  lastAssignedAt     DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expertise          MechanicExpertise[]
+  documents          MechanicDocument[]
+
+  @@index([verificationStatus, isAvailable])
+  @@map("mechanic_profiles")
+}
+
+/// Link table: mechanic expertise (service types).
+model MechanicExpertise {
+  mechanicId    String          @db.Uuid
+  serviceTypeId String          @db.Uuid
+  mechanic      MechanicProfile @relation(fields: [mechanicId], references: [userId], onDelete: Cascade)
+  serviceType   ServiceType     @relation(fields: [serviceTypeId], references: [id])
+
+  @@id([mechanicId, serviceTypeId])
+  @@map("mechanic_expertise")
+}
+
+/// 6. MechanicDocument – reference only; the file lives encrypted in the Storage zone (S3A).
+model MechanicDocument {
+  id           String          @id @default(uuid()) @db.Uuid
+  mechanicId   String          @db.Uuid
+  docType      DocumentType
+  objectRef    String // opaque reference held by the document service
+  sha256       String          @db.Char(64)
+  idNumberHmac String? // keyed hash of the national-ID number (duplicates), never the number itself
+  idLast4      String?         @db.Char(4)
+  aiFindings   Json?
+  uploadedAt   DateTime        @default(now())
+  deleteAfter  DateTime?
+  mechanic     MechanicProfile @relation(fields: [mechanicId], references: [userId], onDelete: Cascade)
+
+  @@index([mechanicId])
+  @@index([idNumberHmac])
+  @@map("mechanic_documents")
+}
+
+/// 7. ServiceType – catalogue incl. emergency types and price range (RC-14, v3).
+model ServiceType {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique @db.VarChar(40)
+  nameAr      String   @db.VarChar(80)
+  nameEn      String   @db.VarChar(80)
+  isEmergency Boolean  @default(false)
+  priceMinEgp Int
+  priceMaxEgp Int
+  active      Boolean  @default(true)
+  expertise   MechanicExpertise[]
+  requests    ServiceRequest[]
+
+  @@map("service_types")
+}
+
+/// 8. ServiceRequest – single state machine in M4 (PRO-05).
+model ServiceRequest {
+  id                 String        @id @default(uuid()) @db.Uuid
+  customerId         String        @db.Uuid
+  vehicleId          String        @db.Uuid
+  vehicleSnapshot    Json // {make, model, year} at submission (GAP-16)
+  serviceTypeId      String        @db.Uuid
+  type               RequestType
+  status             RequestStatus @default(SUBMITTED)
+  lat                Decimal       @db.Decimal(9, 6)
+  lng                Decimal       @db.Decimal(9, 6)
+  address            String?       @db.VarChar(200)
+  description        String?       @db.VarChar(500)
+  requestedTime      DateTime
+  assignedMechanicId String?       @db.Uuid
+  paymentMethod      PaymentMethod @default(CASH)
+  idempotencyKey     String        @db.VarChar(64)
+  cancelReason       String?       @db.VarChar(300)
+  dispatchRound      Int           @default(0)
+  acceptedAt         DateTime?
+  completedAt        DateTime?
+  confirmedAt        DateTime?
+  disputedAt         DateTime?
+  expiresAt          DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  customer         User               @relation("CustomerRequests", fields: [customerId], references: [id])
+  assignedMechanic User?              @relation("AssignedRequests", fields: [assignedMechanicId], references: [id])
+  vehicle          Vehicle            @relation(fields: [vehicleId], references: [id])
+  serviceType      ServiceType        @relation(fields: [serviceTypeId], references: [id])
+  photos           RequestPhoto[]
+  offers           RequestOffer[]
+  messages         ChatMessage[]
+  partOrders       PartOrderRequest[]
+  review           Review?
+  history          StatusHistory[]
+
+  @@unique([customerId, idempotencyKey]) // PRO-06: client retries create exactly one request
+  @@index([customerId, status])
+  @@index([assignedMechanicId, status])
+  @@map("service_requests")
+}
+
+/// 9. RequestPhoto
+model RequestPhoto {
+  id          String         @id @default(uuid()) @db.Uuid
+  requestId   String         @db.Uuid
+  objectRef   String
+  createdAt   DateTime       @default(now())
+  deleteAfter DateTime?
+  request     ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("request_photos")
+}
+
+/// 10. RequestOffer – one row per (request, mechanic, round); sent/expiry times for RC-08 / RC-09.
+model RequestOffer {
+  id          String         @id @default(uuid()) @db.Uuid
+  requestId   String         @db.Uuid
+  mechanicId  String         @db.Uuid
+  status      OfferStatus    @default(PENDING)
+  round       Int            @default(1)
+  distanceKm  Decimal        @db.Decimal(6, 2)
+  score       Decimal?       @db.Decimal(6, 4)
+  sentAt      DateTime       @default(now())
+  expiresAt   DateTime
+  respondedAt DateTime?
+  request     ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  mechanic    User           @relation(fields: [mechanicId], references: [id])
+
+  @@unique([requestId, mechanicId, round])
+  @@index([mechanicId, status])
+  @@map("request_offers")
+}
+
+/// 11. ChatMessage – retention 30 days unless legal hold (decision 4).
+model ChatMessage {
+  id              String         @id @default(uuid()) @db.Uuid
+  requestId       String         @db.Uuid
+  senderId        String         @db.Uuid
+  body            String         @db.VarChar(1000)
+  clientMessageId String         @db.VarChar(64)
+  createdAt       DateTime       @default(now())
+  deleteAfter     DateTime?
+  request         ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  sender          User           @relation(fields: [senderId], references: [id])
+
+  @@unique([senderId, clientMessageId])
+  @@index([requestId, createdAt])
+  @@map("chat_messages")
+}
+
+/// 12. Part – shared catalogue item; compatibility as rows (PRO-04).
+model Part {
+  id            String              @id @default(uuid()) @db.Uuid
+  name          String              @db.VarChar(120)
+  category      String              @db.VarChar(60)
+  compatibility PartCompatibility[]
+  orders        PartOrderRequest[]
+
+  @@map("parts")
+}
+
+model PartCompatibility {
+  id       String @id @default(uuid()) @db.Uuid
+  partId   String @db.Uuid
+  make     String @db.VarChar(40)
+  model    String @db.VarChar(40)
+  yearFrom Int    @db.SmallInt
+  yearTo   Int    @db.SmallInt
+  part     Part   @relation(fields: [partId], references: [id], onDelete: Cascade)
+
+  @@index([make, model])
+  @@map("part_compatibility")
+}
+
+/// 13. PartOrderRequest – linked to a request (BR-26). Vendor statuses replace these in S11A.
+model PartOrderRequest {
+  id          String          @id @default(uuid()) @db.Uuid
+  requestId   String          @db.Uuid
+  partId      String          @db.Uuid
+  createdById String          @db.Uuid
+  quantity    Int             @default(1)
+  status      PartOrderStatus @default(REQUESTED)
+  createdAt   DateTime        @default(now())
+  request     ServiceRequest  @relation(fields: [requestId], references: [id])
+  part        Part            @relation(fields: [partId], references: [id])
+  createdBy   User            @relation(fields: [createdById], references: [id])
+
+  @@index([requestId])
+  @@map("part_order_requests")
+}
+
+/// 14. Review – one per completed request (SEC-26), 1–5 stars, editable 7 days (RC-11).
+model Review {
+  id            String         @id @default(uuid()) @db.Uuid
+  requestId     String         @unique @db.Uuid
+  customerId    String         @db.Uuid
+  mechanicId    String         @db.Uuid
+  rating        Int            @db.SmallInt
+  text          String?        @db.VarChar(500)
+  createdAt     DateTime       @default(now())
+  editableUntil DateTime
+  request       ServiceRequest @relation(fields: [requestId], references: [id])
+  customer      User           @relation("ReviewAuthor", fields: [customerId], references: [id])
+  mechanic      User           @relation("ReviewMechanic", fields: [mechanicId], references: [id])
+
+  @@index([mechanicId, createdAt])
+  @@map("reviews")
+}
+
+/// 15. Report – admins only; reporter never shown to the target (SEC-27).
+model Report {
+  id         String           @id @default(uuid()) @db.Uuid
+  reporterId String           @db.Uuid
+  targetType ReportTargetType
+  targetId   String           @db.Uuid
+  reason     String           @db.VarChar(500)
+  status     ReportStatus     @default(NEW)
+  createdAt  DateTime         @default(now())
+  resolvedAt DateTime?
+  reporter   User             @relation(fields: [reporterId], references: [id])
+
+  @@index([status, createdAt])
+  @@map("reports")
+}
+
+/// 16. StatusHistory – every request status change, time-stamped (FR-TRK-01, PRO-03).
+model StatusHistory {
+  id         String         @id @default(uuid()) @db.Uuid
+  requestId  String         @db.Uuid
+  fromStatus RequestStatus?
+  toStatus   RequestStatus
+  actorId    String?        @db.Uuid
+  reason     String?        @db.VarChar(300)
+  createdAt  DateTime       @default(now())
+  request    ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+  @@map("status_history")
+}
+
+/// 17. AuditLog – append-only for the application role (SEC-20); a trigger refuses UPDATE/DELETE.
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actorId    String?  @db.Uuid
+  actorRole  String?  @db.VarChar(20)
+  action     String   @db.VarChar(60)
+  targetType String?  @db.VarChar(30)
+  targetId   String?  @db.VarChar(64)
+  reason     String?  @db.VarChar(300)
+  details    Json?
+  ip         String?  @db.VarChar(45)
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}

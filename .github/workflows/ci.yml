@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fenak
+          POSTGRES_PASSWORD: fenak_ci_only
+          POSTGRES_DB: fenak_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U fenak" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://fenak:fenak_ci_only@localhost:5432/fenak_test
+      REDIS_URL: redis://localhost:6379/1
+      JWT_ACCESS_SECRET: ci-only-access-secret-at-least-32-characters
+      JWT_REFRESH_SECRET: ci-only-refresh-secret-at-least-32-characters
+      ADMIN_JWT_SECRET: ci-only-admin-secret-at-least-32-characters-x
+      OTP_PROVIDER: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      # SEC-30 / TC-SEC-035: fail on known High/Critical vulnerabilities
+      - run: npm audit --omit=dev --json | node scripts/audit-check.js

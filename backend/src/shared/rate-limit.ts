@@ -1,0 +1,31 @@
+import type { NextFunction, Request, Response } from 'express';
+import { AppError } from './errors';
+import { securityEvent } from './logger';
+import { redis } from './redis';
+
+/**
+ * Fixed-window counter in Redis shared by all API replicas (SEC-08). Application limits complement
+ * the per-IP edge limits in NGINX (SEC-49 – SEC-52); neither replaces the other.
+ */
+export async function hit(key: string, windowSec: number): Promise<number> {
+  const bucket = Math.floor(Date.now() / 1000 / windowSec);
+  const k = `rl:${key}:${bucket}`;
+  const n = await redis.incr(k);
+  if (n === 1) await redis.expire(k, windowSec);
+  return n;
+}
+
+export function limitByIp(name: string, max: number, windowSec: number) {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const n = await hit(`${name}:ip:${req.ip}`, windowSec);
+      if (n > max) {
+        securityEvent('rate_limited', { limiter: name, ip: req.ip });
+        throw new AppError('RATE_LIMITED');
+      }
+      next();
+    } catch (e) {
+      next(e);
+    }
+  };
+}
