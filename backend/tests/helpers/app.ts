@@ -1,0 +1,77 @@
+import request from 'supertest';
+import { authenticator } from 'otplib';
+import { createApp } from '../../src/app';
+import { prisma } from '../../src/shared/prisma';
+import { redis } from '../../src/shared/redis';
+import { hashPassword } from '../../src/modules/auth/password';
+import { business } from '../../src/config/business';
+
+export const app = createApp();
+export const api = () => request(app);
+
+let seq = 0;
+/** Unique Egyptian mobile per call: +2010 + 8 digits. */
+export function uniquePhone(): string {
+  seq += 1;
+  const n = (Date.now() % 1e5) * 1000 + seq;
+  return `+2010${String(n).padStart(8, '0').slice(-8)}`;
+}
+
+export const PASSWORD = 'Str0ngPass!';
+
+export function registrationBody(over: Record<string, unknown> = {}) {
+  const phone = (over.phone as string) ?? uniquePhone();
+  return {
+    role: 'customer',
+    firstName: 'Omar',
+    lastName: 'Test',
+    phone,
+    password: PASSWORD,
+    otpToken: `dev-otp:${phone}`,
+    language: 'en',
+    ageConfirmed: true,
+    consent: { accepted: true, noticeVersion: business.auth.consentNoticeVersion },
+    ...over,
+  };
+}
+
+export async function register(over: Record<string, unknown> = {}) {
+  const body = registrationBody(over);
+  const res = await api().post('/v1/auth/register').send(body);
+  return { res, body };
+}
+
+export async function createAdmin(level: 'VERIFIER' | 'SUPER_ADMIN' = 'SUPER_ADMIN') {
+  const phone = uniquePhone();
+  const mfaSecret = authenticator.generateSecret();
+  const user = await prisma.user.create({
+    data: {
+      role: 'ADMIN', adminLevel: level, phone, phoneVerifiedAt: new Date(), passwordHash: await hashPassword(PASSWORD),
+      firstName: 'Admin', lastName: 'Test', mfaSecret,
+    },
+  });
+  return { user, phone, mfaSecret, code: () => authenticator.generate(mfaSecret) };
+}
+
+export async function adminLogin() {
+  const a = await createAdmin();
+  const res = await api().post('/v1/admin/auth/login').send({ phone: a.phone, password: PASSWORD, mfaCode: a.code() });
+  return { ...a, res, token: res.body.accessToken as string };
+}
+
+export async function resetRedis() {
+  await redis.flushdb();
+}
+
+export async function closeAll() {
+  await prisma.$disconnect();
+  await redis.quit();
+}
+
+/** Empty every table except the append-only audit log and Prisma's migration table (test DB only). */
+export async function resetDb() {
+  if (!/fenak_test/.test(process.env.DATABASE_URL ?? '')) throw new Error('resetDb only runs against the test database');
+  const rows = await prisma.$queryRaw<{ tablename: string }[]>`
+    SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('audit_logs', '_prisma_migrations')`;
+  if (rows.length) await prisma.$executeRawUnsafe(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(', ')} CASCADE`);
+}
