@@ -9,7 +9,7 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 
 | # | Item | Needed for | Owner | Status |
 |---|---|---|---|---|
-| 1 | Confirm the GitHub Actions CI run passed for commits `9d2f343` and `3406050` (repository is private; not visible without login) | Definition of Done, SEC-30 | Team (repo access) | Open |
+| 1 | CI status, checked 2026-12-11 through the public GitHub API. `9d2f343`: no CI run recorded. `3406050` (S2) and the two docs commits after it: the backend job hung at `npm test` (Jest never exited: the Redis-handle defect fixed in S3) and will be cancelled by GitHub's 6-hour limit. `21beb11` (S3): **passed**. `ed06468` (S3A, full compose stack incl. ClamAV, OpenBao and the document service): **passed** in about 2.5 minutes | Definition of Done, SEC-30 | – | Done |
 | 2 | Android SDK for Flutter: **installed 2026-12-11** (command-line SDK: platform-tools 37.0.3, Android 36 platform, build-tools 36.1.0; Microsoft OpenJDK 17; `flutter doctor` Android toolchain passes). No emulator: the app is tested on a real Android phone over USB (USB debugging on); phone connected | S2 app screens (G-01 – G-06), all mobile sprints | Developer machine | Done |
 | 3 | Replace the placeholder EGP price ranges of the 10 service types with the team's market research (`backend/prisma/seed.ts`, then `npm run db:seed`) | C-02 / C-04 estimates (RC-10, RC-14) | Team | Open |
 | 4 | Create the Firebase project (phone auth with test numbers, Google and Apple sign-in, FCM); so far only locally signed test tokens were verified | Real sign-in, push notifications | Team | Open |
@@ -126,7 +126,7 @@ Environment: Windows 11, Node 24.19. Runs on 2026-12-10: PostgreSQL 16 (embedded
 | 2026-12-11 | Storage-zone isolation check (Docker): reach `garage-docs:3900` from the document service, the API's network, the management network; outbound from the Storage zone | Only the document service reaches it (HTTP 403 from Garage); others: name not resolvable; no published port; Storage zone has no route out | ITR-NET-06 (MVP form of TC-DOC-013 / TC-NET-004) |
 | 2026-12-11 | Dependency gate, document service | No blocking advisories (19 moderate, dev-only via Jest 29, as in the backend) | TC-SEC-035 |
 
-Services from 2026-12-11 also include **Garage** (S3 API) and **ClamAV** (`clamav` profile) from `infra/docker-compose.dev.yml`. CI starts both before the tests (`.github/workflows/ci.yml`); that CI change has not run yet (see open item 1).
+Services from 2026-12-11 also include **Garage** (S3 API) and **ClamAV** (`clamav` profile) from `infra/docker-compose.dev.yml`. CI starts both before the tests (`.github/workflows/ci.yml`); CI passed on `21beb11` and `ed06468`.
 
 Known limit of the real-scanner test: ClamAV matches the EICAR test string only at the start of a file, so a JPEG carrying EICAR inside it is reported clean. The real clamd is therefore tested on the raw EICAR file, and the API's "malware found → 422, nothing stored" path is tested with the dev scanner. Testing with real malware samples is lab work (S3A, TC-DOC-*).
 
@@ -170,7 +170,7 @@ Every file added or changed in this step (not yet committed).
 | `README.md` | Docker "%" workaround removed; Garage, ClamAV and test-database first-start steps; S3 status | Folder renamed; new services |
 | `infra/docker-compose.dev.yml` | Garage (S3 API) and ClamAV (`clamav` profile) services and volumes | TD-02, TD-14 |
 | `infra/garage/garage.toml`, `infra/garage/init.sh` | **New.** Dev-only Garage configuration; one-time layout, key and bucket setup | IMP-23 |
-| `.github/workflows/ci.yml` | Starts Garage and ClamAV and waits for clamd before the tests; `FILE_LINK_SECRET` | Tests use the real services (not yet run in CI) |
+| `.github/workflows/ci.yml` | Starts Garage and ClamAV and waits for clamd before the tests; `FILE_LINK_SECRET` | Tests use the real services (CI passed on `21beb11`) |
 | `backend/package.json`, `package-lock.json` | `sharp` 0.35.6, `@aws-sdk/client-s3` 3.1189.0 (exact versions) | Re-encoding photos; S3 API |
 | `backend/.env.example` (and the local, uncommitted `.env`) | Storage, file-link and scanner settings | New configuration |
 | `backend/src/config/env.ts` | `STORAGE_DRIVER`, `S3_*`, `FILE_LINK_SECRET`, `MALWARE_SCANNER`, `CLAMD_*`; memory store and dev scanner refused in production | Fail-safe configuration (SEC-23) |
@@ -204,7 +204,7 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 | `infra/document-service/init.sh`, `docker.env` | **New.** One-time setup (database role and schema, document bucket, OpenBao init/unseal/key/policy/token); container settings | Same |
 | `infra/dev-certs/make-certs.sh` | **New.** Dev CA and certificates (server, API client, two negative-test clients) | PRO-14 locally; step-ca in the lab |
 | `.gitignore` | Generated certificates and dev secrets ignored | SEC-23 |
-| `.github/workflows/ci.yml` | One job running the compose stack and both test suites and dependency gates | Same stack as developers (not yet run) |
+| `.github/workflows/ci.yml` | One job running the compose stack and both test suites and dependency gates | Same stack as developers (CI passed on `ed06468`) |
 | `docs/runbooks/document-security.md` | **New.** Pipeline order, SD-24 procedure, key handling, backups, signature updates, alert rules | S3A Definition of Done |
 | `docs/DECISIONS.md` | IMP-24 – IMP-29 | Choices the register does not fix |
 | `docs/PROGRESS.md`, `README.md` | S3A status, evidence and setup | Tracking |
