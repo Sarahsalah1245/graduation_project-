@@ -42,3 +42,12 @@ export async function recordFailure(scope: 'mobile' | 'admin', id: string, ip: s
 export async function recordSuccess(scope: string, id: string): Promise<void> {
   await redis.del(k(scope, id).fails);
 }
+
+/**
+ * After a successful password reset the owner has proven the phone by OTP: the lock is lifted so an
+ * attacker cannot keep the real owner out by guessing passwords (lockout denial of service).
+ */
+export async function clearLockout(scope: string, id: string): Promise<void> {
+  const keys = k(scope, id);
+  await redis.del(keys.fails, keys.lock);
+}

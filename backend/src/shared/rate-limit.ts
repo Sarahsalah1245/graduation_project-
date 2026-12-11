@@ -29,3 +29,32 @@ export function limitByIp(name: string, max: number, windowSec: number) {
     }
   };
 }
+
+const DEVICE_ID = /^[A-Za-z0-9_-]{8,128}$/;
+
+/**
+ * Per-device limit (SD-06: registration 10 per device per day). The app sends a random install id in
+ * X-Device-Id; requests without a valid one fall back to the per-IP limit that is always applied too.
+ */
+export function limitByDevice(name: string, max: number, windowSec: number) {
+  return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const id = req.header('x-device-id');
+      if (id && DEVICE_ID.test(id) && (await hit(`${name}:dev:${id}`, windowSec)) > max) {
+        securityEvent('rate_limited', { limiter: name, ip: req.ip, by: 'device' });
+        throw new AppError('RATE_LIMITED');
+      }
+      next();
+    } catch (e) {
+      next(e);
+    }
+  };
+}
+
+/** Per-key limit inside a handler, e.g. OTP-token uses per phone (SD-06). */
+export async function limitKey(name: string, key: string, max: number, windowSec: number): Promise<void> {
+  if ((await hit(`${name}:${key}`, windowSec)) > max) {
+    securityEvent('rate_limited', { limiter: name });
+    throw new AppError('RATE_LIMITED');
+  }
+}

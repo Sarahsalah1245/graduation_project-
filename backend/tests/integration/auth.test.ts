@@ -6,7 +6,7 @@
 import jwt from 'jsonwebtoken';
 import { prisma } from '../../src/shared/prisma';
 import { business } from '../../src/config/business';
-import { api, adminLogin, resetDb, closeAll, createAdmin, PASSWORD, register, registrationBody, resetRedis, uniquePhone } from '../helpers/app';
+import { api, adminLogin, adminSession, resetDb, closeAll, createAdmin, PASSWORD, register, registrationBody, resetRedis, uniquePhone } from '../helpers/app';
 
 beforeAll(resetDb);
 beforeEach(resetRedis);
@@ -128,11 +128,16 @@ describe('Registration (F-01, US-001, US-002, US-006)', () => {
     expect(bad.body.error.code).toBe('PHONE_NOT_VERIFIED');
   });
 
-  test('TC-SEC-040 weak passwords rejected', async () => {
-    for (const pw of ['short1', 'allletters', '12345678', 'password1']) {
+  test('TC-SEC-040 GAP-01: shorter than 8 or one of the 10,000 most common passwords is refused', async () => {
+    for (const pw of ['short1', '1234567', '12345678', 'password1', 'qwertyuiop', 'IloveYou', 'fenak123']) {
       const res = await api().post('/v1/auth/register').send(registrationBody({ password: pw }));
       expect(res.body.error.code).toBe('WEAK_PASSWORD');
     }
+  });
+
+  test('GAP-01: no forced complexity rules – a long letters-only passphrase is accepted', async () => {
+    const { res } = await register({ password: 'correct horse battery staple' });
+    expect(res.status).toBe(201);
   });
 
   test('localised error messages (F-21): Arabic by default, English on request', async () => {
@@ -140,7 +145,7 @@ describe('Registration (F-01, US-001, US-002, US-006)', () => {
     const ar = await api().post('/v1/auth/register').send(body);
     expect(ar.body.error.message).toMatch(/[؀-ۿ]/);
     const en = await api().post('/v1/auth/register').set('Accept-Language', 'en').send(body);
-    expect(en.body.error.message).toMatch(/Password must/);
+    expect(en.body.error.message).toMatch(/at least 8 characters/);
   });
 });
 
@@ -334,17 +339,19 @@ describe('Admin login (A-01, SEC-11, SD-04)', () => {
     expect(bad.status).toBe(401);
     const ok = await api().post('/v1/admin/auth/login').send({ phone: a.phone, password: PASSWORD, mfaCode: a.code() });
     expect(ok.status).toBe(200);
-    expect((jwt.decode(ok.body.accessToken) as jwt.JwtPayload).aud).toBe('fenak-admin');
-    const dash = await api().get('/v1/admin/dashboard').set('Authorization', `Bearer ${ok.body.accessToken}`);
+    const s = adminSession(ok);
+    expect((jwt.decode(s.token) as jwt.JwtPayload).aud).toBe('fenak-admin');
+    const dash = await api().get('/v1/admin/dashboard').set('Cookie', s.cookie);
     expect(dash.status).toBe(200);
     expect(dash.body).toHaveProperty('pendingVerifications');
     expect(await prisma.auditLog.count({ where: { actorId: a.user.id, action: 'admin.login' } })).toBe(1);
   });
 
   test('TC-SEC-039 admin idle timeout: refresh refused after 15 min without activity', async () => {
-    const { res } = await adminLogin();
+    const { session } = await adminLogin();
     await prisma.refreshToken.updateMany({ where: { audience: 'fenak-admin', revokedAt: null, rotatedAt: null, expiresAt: { gt: new Date() } }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    expect((await api().post('/v1/admin/auth/refresh').send({ refreshToken: res.body.refreshToken })).status).toBe(401);
+    const r = await api().post('/v1/admin/auth/refresh').set('Cookie', session.cookie).set('X-CSRF-Token', session.csrf);
+    expect(r.status).toBe(401);
   });
 
   test('admin lockout after 5 failures is 30 min (SD-06)', async () => {

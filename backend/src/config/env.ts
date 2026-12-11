@@ -21,6 +21,8 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default(''),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   ID_HMAC_KEY: secret,
+  // GAP-29: apps below this version get 426 UPDATE_REQUIRED and show a blocking update screen.
+  MIN_APP_VERSION: z.string().regex(/^\d+\.\d+\.\d+$/).default('1.0.0'),
 });
 
 export type Env = z.infer<typeof schema>;

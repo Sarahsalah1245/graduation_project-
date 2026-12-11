@@ -24,15 +24,21 @@ export const business = {
       maxLockSec: 24 * 3600,
       escalationMemorySec: 24 * 3600,
     },
-    // GAP-01 password policy. NOTE: the register values were not included in the three
-    // specification files; these defaults are recorded in docs/DECISIONS.md (IMP-03).
-    password: { minLength: 8, maxLength: 72, requireLetter: true, requireDigit: true },
+    // GAP-01 (register): at least 8 characters, no forced complexity rules, 10,000 most common refused.
+    // maxLength 72 = bcrypt input limit.
+    password: { minLength: 8, maxLength: 72 },
+    // RC-02: a Firebase phone token proves ownership only if the sign-in happened in the last 10 minutes.
+    otpTokenMaxAgeSec: 10 * 60,
   },
 
   rateLimits: {
-    // SEC-08 application per-account / per-IP limits (edge limits live in NGINX, SEC-49)
+    // SD-06 starting values (register) – application limits; edge limits live in NGINX (SEC-49)
     registerPerIpPerHour: 20,
-    loginPerIpPerMin: 30,
+    registerPerDevicePerDay: 10, // SD-06: registration 10 per device per day
+    loginPerIpPerMin: 20, // SD-06: 20 attempts per minute per IP
+    otpUsesPerPhonePer10Min: 5, // SD-06: OTP checking 5 tries (Firebase also enforces per code)
+    passwordResetPerIpPerHour: 20,
+    adminLoginPerIpPerMin: 10,
     routineRequestsPerAccountPerHour: 10, // decision 5 ("10 requests/hour/account")
   },
 

@@ -5,6 +5,7 @@ import pinoHttp from 'pino-http';
 import { env } from './config/env';
 import { logger } from './shared/logger';
 import { errorHandler, notFound } from './shared/http';
+import { AppError } from './shared/errors';
 import { httpDuration, httpRequests } from './shared/metrics';
 import { prisma } from './shared/prisma';
 import { redis } from './shared/redis';
@@ -25,7 +26,8 @@ export function createApp(deps: AppDeps = {}): Express {
 
   app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } }));
   const origins = env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
-  app.use(cors({ origin: (o, cb) => cb(null, !o || origins.includes(o)), credentials: false }));
+  // Credentials only for allow-listed origins: the admin panel sends its HttpOnly session cookies (TD-13).
+  app.use(cors({ origin: (o, cb) => cb(null, !o || origins.includes(o)), credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   app.use(
     pinoHttp({
@@ -58,12 +60,28 @@ export function createApp(deps: AppDeps = {}): Express {
     }
   });
 
+  // GAP-29: the mobile app sends X-App-Version; below the configured minimum it must update.
+  app.use('/v1', (req, _res, next) => {
+    const v = req.header('x-app-version');
+    next(v && olderThan(v, env.MIN_APP_VERSION) ? new AppError('UPDATE_REQUIRED') : undefined);
+  });
+
   app.use('/v1/auth', authRouter(deps.otp));
-  app.use('/v1/me', meRouter());
+  app.use('/v1/me', meRouter(deps.otp));
   app.use('/v1/admin/auth', adminAuthRouter());
   app.use('/v1/admin', adminRouter());
 
   app.use(notFound);
   app.use(errorHandler);
   return app;
+}
+
+/** Semantic version compare (major.minor.patch); an unparsable version counts as too old. */
+export function olderThan(version: string, minimum: string): boolean {
+  const parse = (s: string) => (/^\d+\.\d+\.\d+$/.test(s) ? s.split('.').map(Number) : null);
+  const a = parse(version);
+  const b = parse(minimum)!;
+  if (!a) return true;
+  for (let i = 0; i < 3; i++) if (a[i]! !== b[i]!) return a[i]! < b[i]!;
+  return false;
 }

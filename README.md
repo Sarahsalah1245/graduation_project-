@@ -5,7 +5,8 @@ Graduation project – Zewail City, CSAI School, Group 06CSAI.
 
 The engineering specification is in [`docs/spec/`](docs/spec/):
 `Implementation.md` (architecture, sprints), `Security_issues.md` (threats, SEC controls) and
-`Test_scenarios.md` (test cases). Progress and test evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+`Test_scenarios.md` (test cases), plus the *Conflicts & Team Decisions Register* (`Decisions_Register.pdf`)
+for decided values. When they disagree, the newer one wins (register, "Source-of-truth order"). Progress and test evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 Implementation choices awaiting confirmation: [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
 ## Repository layout
@@ -27,7 +28,9 @@ cd backend
 npm ci
 cp .env.example .env            # development values only; never commit .env
 
-# Dependencies, option A (Docker):
+# Dependencies, option A (Docker). Docker Compose cannot read a path containing "%", so if the
+# project folder has one, feed the file through stdin from another folder:
+#   cd ~ && cat "<repo>/infra/docker-compose.dev.yml" | docker compose -p fenak -f - up -d
 docker compose -f ../infra/docker-compose.dev.yml up -d
 # Dependencies, option B (no Docker): embedded PostgreSQL on the same port, in-memory Redis stand-in
 npx tsx scripts/local-postgres.ts   # keep running in its own terminal
@@ -38,7 +41,7 @@ DATABASE_URL=postgresql://fenak:fenak_dev_only@127.0.0.1:55432/fenak_test npx pr
 npm run db:seed                  # prototype service types
 npm run admin:create -- --phone 010XXXXXXXX --first Name --last Admin --level SUPER_ADMIN
 
-npm test                         # unit + integration tests
+npm test                         # unit + integration tests (serial; uses Redis DB 1, or REDIS_URL=memory://)
 npm run dev                      # API on :3000, metrics on :9464
 ```
 

@@ -18,6 +18,7 @@ export function uniquePhone(): string {
 }
 
 export const PASSWORD = 'Str0ngPass!';
+export const NEW_PASSWORD = 'another long phrase 9';
 
 export function registrationBody(over: Record<string, unknown> = {}) {
   const phone = (over.phone as string) ?? uniquePhone();
@@ -53,10 +54,29 @@ export async function createAdmin(level: 'VERIFIER' | 'SUPER_ADMIN' = 'SUPER_ADM
   return { user, phone, mfaSecret, code: () => authenticator.generate(mfaSecret) };
 }
 
+/** Reads the admin session cookies set by a response (TD-13). */
+export function adminSession(res: { headers: Record<string, unknown> }) {
+  const raw = (res.headers['set-cookie'] as string[] | undefined) ?? [];
+  const jar: Record<string, string> = {};
+  for (const c of raw) {
+    const [pair] = c.split(';');
+    const i = pair!.indexOf('=');
+    jar[pair!.slice(0, i)] = decodeURIComponent(pair!.slice(i + 1));
+  }
+  const token = jar['__Host-fenak_admin_at'] ?? '';
+  const csrf = jar['__Host-fenak_csrf'] ?? '';
+  const cookie = Object.entries(jar)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('; ');
+  return { raw, jar, token, csrf, cookie };
+}
+
 export async function adminLogin() {
   const a = await createAdmin();
   const res = await api().post('/v1/admin/auth/login').send({ phone: a.phone, password: PASSWORD, mfaCode: a.code() });
-  return { ...a, res, token: res.body.accessToken as string };
+  const session = adminSession(res);
+  return { ...a, res, token: session.token, session };
 }
 
 export async function resetRedis() {

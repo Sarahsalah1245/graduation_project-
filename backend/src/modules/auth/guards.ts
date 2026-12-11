@@ -5,7 +5,8 @@ import { redis } from '../../shared/redis';
 import { AppError } from '../../shared/errors';
 import { securityEvent } from '../../shared/logger';
 import { authEvents } from '../../shared/metrics';
-import { isSessionRevoked, verifyAccess, type Audience } from './tokens';
+import { ADMIN_ACCESS_COOKIE, csrfOk, readCookie } from '../../shared/cookies';
+import { isSessionRevoked, isUserRevoked, verifyAccess, type Audience } from './tokens';
 
 export interface AuthUser {
   id: string;
@@ -30,6 +31,7 @@ interface CachedUser {
   accountStatus: AccountStatus;
   adminLevel: AdminLevel | null;
   language: 'ar' | 'en';
+  phoneVerified: boolean;
 }
 
 async function loadUser(id: string): Promise<CachedUser | null> {
@@ -38,11 +40,13 @@ async function loadUser(id: string): Promise<CachedUser | null> {
   if (cached) return JSON.parse(cached) as CachedUser;
   const u = await prisma.user.findUnique({
     where: { id },
-    select: { role: true, tokenVersion: true, accountStatus: true, adminLevel: true, language: true },
+    select: { role: true, tokenVersion: true, accountStatus: true, adminLevel: true, language: true, phoneVerifiedAt: true },
   });
   if (!u) return null;
-  await redis.set(key, JSON.stringify(u), 'EX', 60);
-  return u;
+  const { phoneVerifiedAt, ...rest } = u;
+  const view: CachedUser = { ...rest, phoneVerified: phoneVerifiedAt !== null };
+  await redis.set(key, JSON.stringify(view), 'EX', 60);
+  return view;
 }
 
 /** Drop the cached auth view of a user after role/status/version changes. */
@@ -54,15 +58,23 @@ const AUDIENCE_ROLES: Record<Audience, Role[]> = {
   'fenak-vendor': ['VENDOR'],
 };
 
+export interface AuthOptions {
+  /** Only the one-time phone verification route of a Google/Apple account sets this (SD-02). */
+  allowUnverifiedPhone?: boolean;
+}
+
 /**
  * Deny-by-default authentication (SEC-02, SEC-03, NFR-002). Role comes only from the verified token
- * and is re-checked against the database (role, token version, account status, revoked session).
+ * and is re-checked against the database (role, token version, account status, revoked session / user).
+ * Admin panel: token only from the HttpOnly cookie, plus a CSRF check on state-changing requests (TD-13).
  */
-export function authenticate(aud: Audience) {
+export function authenticate(aud: Audience, opts: AuthOptions = {}) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     try {
       const header = req.header('authorization') ?? '';
-      const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+      const bearer = header.startsWith('Bearer ') ? header.slice(7) : '';
+      const cookie = aud === 'fenak-admin' ? readCookie(req, ADMIN_ACCESS_COOKIE) : undefined;
+      const token = cookie ?? bearer;
       if (!token) throw new AppError('UNAUTHENTICATED');
       let claims;
       try {
@@ -77,13 +89,29 @@ export function authenticate(aud: Audience) {
         securityEvent('audience_mismatch', { ip: req.ip, path: req.path, expected: aud });
         throw new AppError('FORBIDDEN');
       }
+      if (aud === 'fenak-admin' && !cookie) {
+        // A valid admin token presented outside its cookie (e.g. copied into a header) is refused.
+        securityEvent('admin_token_outside_cookie', { ip: req.ip, path: req.path });
+        throw new AppError('UNAUTHENTICATED');
+      }
+      if (aud === 'fenak-admin' && !csrfOk(req)) {
+        securityEvent('csrf_rejected', { ip: req.ip, path: req.path });
+        throw new AppError('CSRF_INVALID');
+      }
       const u = await loadUser(claims.sub);
-      if (!u || u.tokenVersion !== claims.tv || u.role !== claims.role || (await isSessionRevoked(claims.sid))) {
+      if (
+        !u ||
+        u.tokenVersion !== claims.tv ||
+        u.role !== claims.role ||
+        (await isSessionRevoked(claims.sid)) ||
+        (await isUserRevoked(claims.sub))
+      ) {
         securityEvent('token_rejected', { ip: req.ip, path: req.path, reason: 'revoked' });
         throw new AppError('UNAUTHENTICATED');
       }
       if (u.accountStatus !== 'ACTIVE') throw new AppError('ACCOUNT_SUSPENDED');
       if (!AUDIENCE_ROLES[aud].includes(u.role)) throw new AppError('FORBIDDEN');
+      if (!u.phoneVerified && !opts.allowUnverifiedPhone) throw new AppError('PHONE_VERIFICATION_REQUIRED');
       req.user = { id: claims.sub, role: u.role, adminLevel: u.adminLevel, sid: claims.sid, language: u.language };
       next();
     } catch (e) {

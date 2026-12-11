@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env';
+import { business } from '../../config/business';
 import { AppError } from '../../shared/errors';
 import { securityEvent } from '../../shared/logger';
+import { redis } from '../../shared/redis';
 import { normaliseEgyptianMobile } from './phone';
 
 /**
@@ -11,12 +13,26 @@ import { normaliseEgyptianMobile } from './phone';
  * and sends the resulting Firebase ID token. The API verifies that token and reads the phone number.
  * The adapter isolates the provider (SRS 2.5(6)).
  */
+export type SocialProvider = 'google.com' | 'apple.com';
+
+/** A Google or Apple identity confirmed by Firebase (RC-01, TD-12). */
+export interface SocialIdentity {
+  uid: string;
+  provider: SocialProvider;
+  email: string | null; // only when the provider marked it verified
+}
+
 export interface OtpVerifier {
   /** Returns the verified E.164 phone number, or throws PHONE_NOT_VERIFIED. */
   verify(otpToken: string): Promise<string>;
+  /** Verifies a Google / Apple sign-in token, or throws INVALID_CREDENTIALS. */
+  verifySocial(idToken: string): Promise<SocialIdentity>;
 }
 
-/** Development/test only: accepts "dev-otp:<phone>". Refused in production by env validation. */
+/**
+ * Development/test only (refused in production by env validation):
+ * "dev-otp:<phone>", "dev-google:<uid>[:<email>]", "dev-apple:<uid>".
+ */
 export class DevOtpVerifier implements OtpVerifier {
   async verify(otpToken: string): Promise<string> {
     const m = /^dev-otp:(.+)$/.exec(otpToken);
@@ -24,7 +40,17 @@ export class DevOtpVerifier implements OtpVerifier {
     if (!phone) throw new AppError('PHONE_NOT_VERIFIED');
     return phone;
   }
+
+  async verifySocial(idToken: string): Promise<SocialIdentity> {
+    const m = /^dev-(google|apple):([A-Za-z0-9_-]{6,64})(?::(.+@.+))?$/.exec(idToken);
+    if (!m?.[1] || !m[2]) throw new AppError('INVALID_CREDENTIALS');
+    return { uid: m[2], provider: m[1] === 'google' ? 'google.com' : 'apple.com', email: m[3] ?? null };
+  }
 }
+
+/** Marks a token as used; returns false if it had been used before (single use, RC-02). */
+type OnceFn = (key: string, ttlSec: number) => Promise<boolean>;
+const redisOnce: OnceFn = async (key, ttlSec) => (await redis.set(`used-idtoken:${key}`, '1', 'EX', ttlSec, 'NX')) === 'OK';
 
 type CertFetcher = () => Promise<Record<string, string>>;
 
@@ -43,34 +69,66 @@ const fetchGoogleCerts: CertFetcher = async () => {
   return certs;
 };
 
-/** Verifies a Firebase Auth ID token (RS256, Google-published keys, aud = project, iss = securetoken). */
+type FirebaseClaims = jwt.JwtPayload & {
+  phone_number?: string;
+  email?: string;
+  email_verified?: boolean;
+  auth_time?: number;
+  firebase?: { sign_in_provider?: string };
+};
+
+/**
+ * Verifies Firebase Auth ID tokens (RS256, Google-published keys, aud = project, iss = securetoken),
+ * issued within the last 10 minutes, each accepted once (RC-02).
+ */
 export class FirebaseOtpVerifier implements OtpVerifier {
   constructor(
     private readonly projectId: string,
     private readonly certs: CertFetcher = fetchGoogleCerts,
-    private readonly maxAuthAgeSec = 10 * 60,
+    private readonly maxAuthAgeSec: number = business.auth.otpTokenMaxAgeSec,
+    private readonly once: OnceFn = redisOnce,
   ) {}
+
+  private async claims(token: string): Promise<FirebaseClaims> {
+    const decoded = jwt.decode(token, { complete: true });
+    const kid = decoded?.header.kid;
+    const certs = await this.certs();
+    const pem = kid ? certs[kid] : undefined;
+    if (!pem || decoded?.header.alg !== 'RS256') throw new Error('unknown key');
+    const claims = jwt.verify(token, crypto.createPublicKey(pem), {
+      algorithms: ['RS256'],
+      audience: this.projectId,
+      issuer: `https://securetoken.google.com/${this.projectId}`,
+    }) as FirebaseClaims;
+    if (!claims.sub) throw new Error('no subject');
+    if (!claims.auth_time || Date.now() / 1000 - claims.auth_time > this.maxAuthAgeSec) throw new Error('stale auth');
+    const digest = crypto.createHash('sha256').update(token).digest('hex');
+    if (!(await this.once(digest, this.maxAuthAgeSec + 3600))) throw new Error('token replayed');
+    return claims;
+  }
 
   async verify(otpToken: string): Promise<string> {
     try {
-      const decoded = jwt.decode(otpToken, { complete: true });
-      const kid = decoded?.header.kid;
-      const certs = await this.certs();
-      const pem = kid ? certs[kid] : undefined;
-      if (!pem || decoded?.header.alg !== 'RS256') throw new Error('unknown key');
-      const claims = jwt.verify(otpToken, crypto.createPublicKey(pem), {
-        algorithms: ['RS256'],
-        audience: this.projectId,
-        issuer: `https://securetoken.google.com/${this.projectId}`,
-      }) as jwt.JwtPayload & { phone_number?: string; auth_time?: number };
-      if (!claims.sub || !claims.phone_number) throw new Error('no phone');
-      if (!claims.auth_time || Date.now() / 1000 - claims.auth_time > this.maxAuthAgeSec) throw new Error('stale auth');
+      const claims = await this.claims(otpToken);
+      if (!claims.phone_number) throw new Error('no phone');
       const phone = normaliseEgyptianMobile(claims.phone_number);
       if (!phone) throw new Error('non-Egyptian number');
       return phone;
     } catch (e) {
       securityEvent('otp_token_rejected', { reason: e instanceof Error ? e.message : 'invalid' });
       throw new AppError('PHONE_NOT_VERIFIED');
+    }
+  }
+
+  async verifySocial(idToken: string): Promise<SocialIdentity> {
+    try {
+      const claims = await this.claims(idToken);
+      const provider = claims.firebase?.sign_in_provider;
+      if (provider !== 'google.com' && provider !== 'apple.com') throw new Error('not a social sign-in');
+      return { uid: claims.sub!, provider, email: claims.email && claims.email_verified ? claims.email.toLowerCase() : null };
+    } catch (e) {
+      securityEvent('social_token_rejected', { reason: e instanceof Error ? e.message : 'invalid' });
+      throw new AppError('INVALID_CREDENTIALS');
     }
   }
 }

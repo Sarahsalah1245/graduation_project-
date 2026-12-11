@@ -114,10 +114,13 @@ enum ConsentPurpose {
 }
 
 /// 1. User – one role per account (BR-01); verified phone unique (BR-02, RC-01).
+/// phone is null only for a Google/Apple customer before the one-time phone OTP (RC-01, SD-02);
+/// such an account can do nothing except verify its phone.
 model User {
   id              String        @id @default(uuid()) @db.Uuid
   role            Role
-  phone           String        @unique // E.164, Egyptian mobile only in v1
+  phone           String?       @unique // E.164, Egyptian mobile only in v1 (GAP-31)
+  firebaseUid     String?       @unique @db.VarChar(128) // Google / Apple identity (RC-01)
   phoneVerifiedAt DateTime?
   email           String?       @unique
   passwordHash    String?

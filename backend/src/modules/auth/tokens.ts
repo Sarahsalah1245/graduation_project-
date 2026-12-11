@@ -137,3 +137,21 @@ export async function revokeAllSessions(userId: string): Promise<void> {
   ]);
   await redis.del(`authuser:${userId}`);
 }
+
+const REVOKED_USER_TTL = Math.max(business.auth.accessTokenTtlSec, business.auth.adminAccessTokenTtlSec);
+
+/**
+ * SD-05: suspension takes effect at once on every API copy. The user id goes on a revoked list in
+ * Redis (checked by every request) for the remaining access-token lifetime, and every session is revoked.
+ */
+export async function revokeUser(userId: string): Promise<void> {
+  await redis.set(`revoked-user:${userId}`, '1', 'EX', REVOKED_USER_TTL);
+  await revokeAllSessions(userId);
+}
+
+/** Lift the revoked-list entry when an account is reactivated (RC-11). */
+export const unrevokeUser = (userId: string) => redis.del(`revoked-user:${userId}`);
+
+export async function isUserRevoked(userId: string): Promise<boolean> {
+  return (await redis.get(`revoked-user:${userId}`)) !== null;
+}
