@@ -28,9 +28,7 @@ cd backend
 npm ci
 cp .env.example .env            # development values only; never commit .env
 
-# Dependencies, option A (Docker). Docker Compose cannot read a path containing "%", so if the
-# project folder has one, feed the file through stdin from another folder:
-#   cd ~ && cat "<repo>/infra/docker-compose.dev.yml" | docker compose -p fenak -f - up -d
+# Dependencies, option A (Docker)
 docker compose -f ../infra/docker-compose.dev.yml up -d
 # Dependencies, option B (no Docker): embedded PostgreSQL on the same port, in-memory Redis stand-in
 npx tsx scripts/local-postgres.ts   # keep running in its own terminal

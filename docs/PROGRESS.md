@@ -10,11 +10,11 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | # | Item | Needed for | Owner | Status |
 |---|---|---|---|---|
 | 1 | Confirm the GitHub Actions CI run passed for commits `9d2f343` and `3406050` (repository is private; not visible without login) | Definition of Done, SEC-30 | Team (repo access) | Open |
-| 2 | Android SDK for Flutter: **installed 2026-12-11** (command-line SDK: platform-tools 37.0.3, Android 36 platform, build-tools 36.1.0; Microsoft OpenJDK 17; `flutter doctor` Android toolchain passes). No emulator: the app is tested on a real Android phone over USB (USB debugging on) | S2 app screens (G-01 – G-06), all mobile sprints | Developer machine | Done – phone not yet connected |
+| 2 | Android SDK for Flutter: **installed 2026-12-11** (command-line SDK: platform-tools 37.0.3, Android 36 platform, build-tools 36.1.0; Microsoft OpenJDK 17; `flutter doctor` Android toolchain passes). No emulator: the app is tested on a real Android phone over USB (USB debugging on); phone connected | S2 app screens (G-01 – G-06), all mobile sprints | Developer machine | Done |
 | 3 | Replace the placeholder EGP price ranges of the 10 service types with the team's market research (`backend/prisma/seed.ts`, then `npm run db:seed`) | C-02 / C-04 estimates (RC-10, RC-14) | Team | Open |
 | 4 | Create the Firebase project (phone auth with test numbers, Google and Apple sign-in, FCM); so far only locally signed test tokens were verified | Real sign-in, push notifications | Team | Open |
 | 5 | Apple Developer account for Sign in with Apple on iOS | RC-01 on iOS | Team | Open |
-| 6 | Docker Compose cannot read the "%" in the local folder name `Baselines%.mdFiles`; use the stdin workaround in `README.md`, or rename the folder (removing "%") | Local development | Developer machine | Workaround in place |
+| 6 | Docker Compose could not read the "%" in the local folder name `Baselines%.mdFiles`: folder renamed to `Baselines_mdFiles` (2026-12-11); the stdin workaround was removed from `README.md` | Local development | Developer machine | Done |
 | 7 | Confirm the Proposed items in `docs/DECISIONS.md` (IMP-01, 02, 08, 10, 11, 13 – 18) | Decision log | Team / supervisor | Open |
 | 8 | Supervisor approval of the register, legal checks L-01 – L-17, rules of engagement, synthetic dataset register (SEC-67) | S1A, S1B, S3A, any real user | Team / supervisor | Open |
 
