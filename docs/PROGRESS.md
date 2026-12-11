@@ -10,7 +10,7 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | # | Item | Needed for | Owner | Status |
 |---|---|---|---|---|
 | 1 | Confirm the GitHub Actions CI run passed for commits `9d2f343` and `3406050` (repository is private; not visible without login) | Definition of Done, SEC-30 | Team (repo access) | Open |
-| 2 | Install Android Studio (Android SDK) so the Flutter app can run on Android; Flutter 3.50.3 is already installed and on PATH | S2 app screens (G-01 – G-06), all mobile sprints | Developer machine | Open |
+| 2 | Android SDK for Flutter: **installed 2026-12-11** (command-line SDK: platform-tools 37.0.3, Android 36 platform, build-tools 36.1.0; Microsoft OpenJDK 17; `flutter doctor` Android toolchain passes). No emulator: the app is tested on a real Android phone over USB (USB debugging on) | S2 app screens (G-01 – G-06), all mobile sprints | Developer machine | Done – phone not yet connected |
 | 3 | Replace the placeholder EGP price ranges of the 10 service types with the team's market research (`backend/prisma/seed.ts`, then `npm run db:seed`) | C-02 / C-04 estimates (RC-10, RC-14) | Team | Open |
 | 4 | Create the Firebase project (phone auth with test numbers, Google and Apple sign-in, FCM); so far only locally signed test tokens were verified | Real sign-in, push notifications | Team | Open |
 | 5 | Apple Developer account for Sign in with Apple on iOS | RC-01 on iOS | Team | Open |
@@ -108,6 +108,6 @@ Note: two suites run in parallel share one Redis test database and flush each ot
 ### Not yet executed (needs later sprints or the lab)
 
 - TC-AUTH-010 (Pending mechanic never matched end to end) – S6 wiring; the filter itself is covered by TC-MAT-001.
-- TC-AUTH-013, 017, TC-LOC-* – Flutter app (not started). Flutter 3.50.3 is installed; the Android SDK (Android Studio) is still needed to run the app on Android.
+- TC-AUTH-013, 017, TC-LOC-* – Flutter app (not started). Flutter 3.50.3 and the Android SDK are installed; the app runs on a real Android phone over USB.
 - Real Firebase project (phone, Google, Apple) – verifier tested with locally signed tokens only; Apple sign-in on iOS needs an Apple Developer account.
 - TC-NET-*, TC-SIEM-*, TC-RVB-*, TC-AVL-*, TC-DOC-*, TC-AIV-* – lab and M11 sprints.
