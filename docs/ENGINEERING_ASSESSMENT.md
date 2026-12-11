@@ -68,3 +68,19 @@ S10 → S10A → S11 → S11A → S11B → S12 → S13.
 2. S1 matching engine with both strategies and the unit-test suite.
 3. S2 backend: registration, login, refresh rotation, logout, device tokens, admin login with MFA, RBAC guards,
    lockout, rate limits, audit log, metrics, structured logging with redaction.
+
+## Update of 11 Dec 2026
+
+The sections above are kept as written on 10 Dec. What has changed since then:
+
+| 10 Dec statement | Now |
+|---|---|
+| "Docker engine unavailable on the development laptop" (risk table) | Docker works. Local development and tests use Docker PostgreSQL 16, Redis 7, Garage and ClamAV (`infra/docker-compose.dev.yml`). The embedded-PostgreSQL fallback (IMP-01) stays for machines without Docker. |
+| "Flutter SDK … not installed" (critical dependencies) | Flutter 3.50.3 and the Android SDK are installed; the app is tested on a real Android phone over USB (no emulator). |
+| The register "is not among the three files" (unresolved questions) | `docs/spec/Decisions_Register.pdf` (final, 11 Dec) is now in the repository; IMP-03 – IMP-07, 09 and 12 were aligned to it and confirmed. |
+| M11 document service storage: "MinIO" | The MinIO image can no longer be pulled without a login. Garage (the register's other named option, TD-02) is used for the local photo store (IMP-23). The lab document store choice is made in S3A. |
+| First implementation tasks: S0, S1, S2 backend | Also done: S3 backend (profiles, vehicles, photo storage and pipeline), tested 2026-12-11. The Flutter screens for S2 and S3 are not started. |
+| Local folder name contained "%" | Folder renamed to `Baselines_mdFiles`; the Docker workaround was removed. |
+
+Current status and evidence: `docs/PROGRESS.md`.
+

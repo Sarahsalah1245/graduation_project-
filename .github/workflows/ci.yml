@@ -35,8 +35,23 @@ jobs:
       JWT_REFRESH_SECRET: ci-only-refresh-secret-at-least-32-characters
       ADMIN_JWT_SECRET: ci-only-admin-secret-at-least-32-characters-x
       OTP_PROVIDER: dev
+      FILE_LINK_SECRET: ci-only-file-link-secret-at-least-32-characters
+      # S3 tests use the real Garage store and real clamd (ports and dev key as in tests/setup-env.ts)
     steps:
       - uses: actions/checkout@v4
+      - name: Start Garage (S3 API) and ClamAV
+        working-directory: .
+        run: |
+          docker compose -f infra/docker-compose.dev.yml --profile clamav up -d garage clamav
+          sleep 5 && sh infra/garage/init.sh
+      - name: Wait for clamd (signature download on first start)
+        working-directory: .
+        run: |
+          for i in $(seq 1 60); do
+            if printf 'zPING\0' | nc -w 3 127.0.0.1 53310 | grep -q PONG; then echo "clamd ready"; exit 0; fi
+            sleep 10
+          done
+          echo "clamd did not start"; exit 1
       - uses: actions/setup-node@v4
         with:
           node-version: 22

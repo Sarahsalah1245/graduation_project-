@@ -10,12 +10,18 @@ import { httpDuration, httpRequests } from './shared/metrics';
 import { prisma } from './shared/prisma';
 import { redis } from './shared/redis';
 import { adminAuthRouter, authRouter } from './modules/auth/routes';
-import type { OtpVerifier } from './modules/auth/otp';
+import { createOtpVerifier, type OtpVerifier } from './modules/auth/otp';
 import { adminRouter } from './modules/admin/routes';
 import { meRouter } from './modules/users/routes';
+import { vehiclesRouter } from './modules/vehicles/routes';
+import { filesRouter } from './modules/files/routes';
+import { createStorage, type StorageAdapter } from './shared/storage';
+import { createScanner, type MalwareScanner } from './shared/scanner';
 
 export interface AppDeps {
   otp?: OtpVerifier;
+  storage?: StorageAdapter;
+  scanner?: MalwareScanner;
 }
 
 export function createApp(deps: AppDeps = {}): Express {
@@ -66,8 +72,13 @@ export function createApp(deps: AppDeps = {}): Express {
     next(v && olderThan(v, env.MIN_APP_VERSION) ? new AppError('UPDATE_REQUIRED') : undefined);
   });
 
-  app.use('/v1/auth', authRouter(deps.otp));
-  app.use('/v1/me', meRouter(deps.otp));
+  const otp = deps.otp ?? createOtpVerifier();
+  const storage = deps.storage ?? createStorage();
+  const scanner = deps.scanner ?? createScanner();
+  app.use('/v1/auth', authRouter(otp));
+  app.use('/v1/me', meRouter(otp, storage, scanner));
+  app.use('/v1/vehicles', vehiclesRouter());
+  app.use('/v1/files', filesRouter(storage));
   app.use('/v1/admin/auth', adminAuthRouter());
   app.use('/v1/admin', adminRouter());
 

@@ -41,6 +41,21 @@ export const messages = {
   MFA_REQUIRED: { en: 'Enter the code from your authenticator app.', ar: 'أدخل الرمز من تطبيق المصادقة.' },
   SESSION_EXPIRED: { en: 'Your session has ended. Please log in again.', ar: 'انتهت جلستك. من فضلك سجّل الدخول مرة أخرى.' },
   CONFLICT: { en: 'This action conflicts with the current state. Refresh and try again.', ar: 'هذا الإجراء يتعارض مع الحالة الحالية. حدّث الصفحة وحاول مرة أخرى.' },
+  FILE_TOO_LARGE: { en: 'This file is too large.', ar: 'هذا الملف كبير جدًا.' },
+  UNSUPPORTED_FILE_TYPE: { en: 'Use a JPG, PNG or WebP photo.', ar: 'استخدم صورة بصيغة JPG أو PNG أو WebP.' },
+  UPLOAD_REJECTED: {
+    en: 'This photo could not be accepted. Try another photo.',
+    ar: 'تعذّر قبول هذه الصورة. جرّب صورة أخرى.',
+  },
+  UPLOAD_UNAVAILABLE: {
+    en: 'Uploads are unavailable right now. Your previous photo was kept. Please try again later.',
+    ar: 'الرفع غير متاح الآن. تم الاحتفاظ بصورتك السابقة. من فضلك حاول لاحقًا.',
+  },
+  VEHICLE_LIMIT: { en: 'You can save up to 5 vehicles.', ar: 'يمكنك حفظ 5 سيارات كحد أقصى.' },
+  VEHICLE_IN_USE: {
+    en: 'This vehicle has an open request, so it cannot be changed or removed until the request ends.',
+    ar: 'هذه السيارة مرتبطة بطلب مفتوح، لذا لا يمكن تعديلها أو حذفها حتى ينتهي الطلب.',
+  },
   INTERNAL: { en: 'Something went wrong. Please try again.', ar: 'حدث خطأ ما. من فضلك حاول مرة أخرى.' },
 } as const;
 
@@ -68,6 +83,12 @@ const STATUS: Record<ErrorCode, number> = {
   MFA_REQUIRED: 401,
   SESSION_EXPIRED: 401,
   CONFLICT: 409,
+  FILE_TOO_LARGE: 413,
+  UNSUPPORTED_FILE_TYPE: 415,
+  UPLOAD_REJECTED: 422,
+  UPLOAD_UNAVAILABLE: 503,
+  VEHICLE_LIMIT: 409,
+  VEHICLE_IN_USE: 409,
   INTERNAL: 500,
 };
 

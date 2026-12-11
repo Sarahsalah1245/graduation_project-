@@ -9,3 +9,13 @@ process.env.ADMIN_JWT_SECRET ??= 'test-admin-secret-at-least-32-characters-long-
 process.env.OTP_PROVIDER ??= 'dev';
 process.env.ID_HMAC_KEY ??= 'test-hmac-key-at-least-32-characters-long-xxxx';
 process.env.LOG_LEVEL ??= 'silent';
+process.env.FILE_LINK_SECRET ??= 'test-file-link-secret-at-least-32-characters';
+// Storage: Garage from infra/docker-compose.dev.yml, test bucket (sh infra/garage/init.sh).
+process.env.STORAGE_DRIVER ??= 's3';
+process.env.S3_ENDPOINT ??= 'http://127.0.0.1:53900';
+process.env.S3_BUCKET ??= 'fenak-files-test';
+process.env.S3_ACCESS_KEY ??= 'GK0123456789abcdef01234567';
+process.env.S3_SECRET_KEY ??= '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+// Malware scanner: clamd from the compose "clamav" profile. Tests that need it skip with a message if it is down.
+process.env.MALWARE_SCANNER ??= 'clamd';
+process.env.CLAMD_PORT ??= '53310';

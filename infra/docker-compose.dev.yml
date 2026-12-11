@@ -26,5 +26,34 @@ services:
       - "127.0.0.1:56379:6379"
     mem_limit: 256m
 
+  # S3-compatible store (Garage, TD-02) for profile and request photos. The adapter speaks the S3 API,
+  # so the cloud demo's Oracle Object Storage bucket needs no code change.
+  # Mechanic documents never go here: they go to the document service's own store (S3A, INC-20).
+  # First start only: sh infra/garage/init.sh   (layout, dev key, buckets)
+  garage:
+    image: dxflrs/garage:v2.1.0
+    ports:
+      - "127.0.0.1:53900:3900"
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - garagemeta:/var/lib/garage/meta
+      - garagedata:/var/lib/garage/data
+    mem_limit: 512m
+
+  # ClamAV (TD-14, OQ-31): every upload, photos included, is scanned; uploads are refused while it is
+  # down (fail closed, PRO-19). Needs about 2 GB of RAM and downloads signatures on first start
+  # (a few minutes). Start it with:  docker compose -f infra/docker-compose.dev.yml --profile clamav up -d
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["clamav"]
+    ports:
+      - "127.0.0.1:53310:3310"
+    volumes:
+      - clamdb:/var/lib/clamav
+    mem_limit: 3g
+
 volumes:
   pgdata:
+  garagemeta:
+  garagedata:
+  clamdb:

@@ -3,7 +3,7 @@
 Statuses: **Not Started** · **In Progress** · **Implemented** (code exists, not fully verified) · **Tested** (behaviour verified by executed tests listed below) · **Blocked**.
 A feature is complete only when it is **Tested**. Test IDs are the original IDs from `docs/spec/Test_scenarios.md`.
 
-Last updated: 2026-12-11. Traceability now also covers the Decisions Register IDs (RC, SD, TD, GAP, OQ) in `docs/spec/Decisions_Register.pdf`.
+Last updated: 2026-12-11. Traceability now also covers the Decisions Register IDs (RC, SD, TD, GAP, OQ) in `docs/spec/Decisions_Register.pdf`. Later on 2026-12-11: open items 2 and 6 closed, S3 backend tested (see "Change record of 2026-12-11 (S3)" at the end).
 
 ## Open items (blocking or pending) – check this list first
 
@@ -17,6 +17,8 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | 6 | Docker Compose could not read the "%" in the local folder name `Baselines%.mdFiles`: folder renamed to `Baselines_mdFiles` (2026-12-11); the stdin workaround was removed from `README.md` | Local development | Developer machine | Done |
 | 7 | Confirm the Proposed items in `docs/DECISIONS.md` (IMP-01, 02, 08, 10, 11, 13 – 18) | Decision log | Team / supervisor | Open |
 | 8 | Supervisor approval of the register, legal checks L-01 – L-17, rules of engagement, synthetic dataset register (SEC-67) | S1A, S1B, S3A, any real user | Team / supervisor | Open |
+| 9 | Review the proposed S3 values: vehicle make/model list, photo limits, minimum vehicle year, link lifetime (`docs/DECISIONS.md` IMP-19 – IMP-23) | S3 sign-off | Team | Open |
+| 10 | Local Docker data moved: the Compose project is now `fenak-dev` (volume `fenak-dev_pgdata`, migrated and seeded on 2026-12-11). The old workaround project `fenak` (stopped containers `fenak-postgres-1`, `fenak-redis-1`, volume `fenak_pgdata`) still exists and can be removed once nothing in it is needed | Local development | Developer machine | Open |
 
 ## Sprint status
 
@@ -27,7 +29,8 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | 2 | S1A Network & monitoring lab | Not Started | Needs the Proxmox lab host (decision 7). Lab configuration files (NGINX, compose profiles) will be added to `infra/`. |
 | 2 | S1B AI PoC | Not Started | Python AI worker; synthetic dataset register required first (SEC-67). |
 | 3 | S2 Authentication, roles, consent, shell | In Progress | **Backend Tested, aligned with the Decisions Register** (social sign-in, password reset, phone change, admin cookies + CSRF, SD-06 limits, minimum app version). Flutter shell (G-01 – G-05) and React admin login (A-01) not started. SIEM shipping is pino structured security events (MVP decision); Wazuh in the final product. |
-| 4+ | S3 – S13, S10A, S11, S11A, S11B | Not Started | |
+| 4 | S3 Profiles, vehicles, file storage | In Progress | **Backend Tested** (2026-12-11): profile edit, privacy section, photo pipeline (size → magic bytes → ClamAV → decode limits → re-encode without metadata), S3-API storage adapter (Garage locally), short-lived user-bound photo links, per-category read access, vehicles (up to 5, fixed make/model list, open-request lock, soft delete). Flutter screens C-15, C-16, C-17, M-10 and the vehicle-gate redirects (task 5) wait for the S2 app shell. Proposed values in IMP-19 – IMP-23. |
+| 5+ | S3A – S13, S10A, S11, S11A, S11B | Not Started | |
 
 ## Requirement status (implemented so far)
 
@@ -49,6 +52,11 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | NFR-002, NFR-003, NFR-004 | Tested (API) | guards, bcrypt, Zod strict schemas, Prisma parameterised queries | TC-AUTH-005, 015, TC-SEC-013 |
 | NFR-010 (Arabic data) | Tested (API) | UTF-8 database, AR/EN error catalogue | Arabic-name test, localisation test |
 | BR-01, 02, 03, 04, 29 | Tested (API) | | TC-AUTH-001, 004, consent test, TC-AUTH-012, TC-SEC-006/007 |
+| FR-AUTH-05 / US-005 profile (name, language, photo; owner only; role/status/rating not editable) | Tested (API) | `backend/src/modules/users/routes.ts` (`PATCH /v1/me`, `PUT`/`DELETE /v1/me/photo`) | TC-PRF-001 – 006 |
+| S3 task 6 privacy section (C-17 / M-10) | Tested (API) | `GET /v1/me/privacy` | `profile-vehicles.test.ts` |
+| FR-VEH-01 / 02, US-008, US-009, RC-03, OQ-04, OQ-17, GAP-16, BR-11 | Tested (API) | `backend/src/modules/vehicles/routes.ts`, `config/vehicle-catalogue.ts` | TC-VEH-001 – 003, 007 – 010, 5-vehicle limit under concurrency |
+| BR-10 vehicle gate | Implemented (API part) | `vehicleCount` in `GET /v1/me`; app redirects are Flutter work | TC-VEH-004 – 006 not executed (app); TC-VEH-006 also blocked by OQ-01 per the test plan |
+| F-23 / NFR-013 file storage (photos only; documents go to S3A, INC-20) | Tested (API) | `shared/storage.ts`, `modules/files/*` | TC-FILE-001 – 003, 005, 006; TC-FILE-004 S3 part only (document store is S3A) |
 
 ## Security controls
 
@@ -72,6 +80,10 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | SEC-23 secrets not in repo, validated at start | Implemented | `config/env.ts`, `.gitignore`, `.env.example` | Review |
 | SEC-30 dependency scan in CI | Tested (locally) | `npm audit` + `scripts/audit-check.js` gate in CI; Zod upgraded to 4 to clear a High advisory; 2 build-time exceptions (IMP-14) | TC-SEC-035 (local run: no blocking advisories) |
 | SEC-33 API hardening (CORS, headers, no stack traces, body limit) | Tested | `app.ts`, `shared/http.ts` | TC-SEC-034, malformed-JSON test |
+| SEC-15 upload validation (OQ-31 / PRO-15 order, GAP-11: size, magic bytes, ClamAV, decode limits, re-encode, EXIF/GPS removed) | Tested | `modules/files/photo-pipeline.ts`, `shared/scanner.ts` | TC-SEC-018, 019, TC-FILE-005, 006 |
+| TD-14 / PRO-19 ClamAV, fail closed | Tested | clamd INSTREAM client against the real `clamav/clamav` container; uploads refused when it is down | `files.test.ts` (real clamd: clean JPEG OK, EICAR found; unreachable → refused), scanner-down API test |
+| SEC-16 file access control (private bucket, 5-min links bound to one user, access re-checked on use, 404 on every refusal) | Tested | `modules/files/access.ts`, `modules/files/routes.ts` | TC-FILE-003, TC-SEC-036, TC-SEC-014 (S3 part), OQ-05 photo visibility |
+| S3 task 10 rejected uploads to the SIEM | Tested | `upload_rejected`, `upload_refused_scanner_down`, `file_link_rejected`, `file_access_denied` security events (pino, MVP) | TC-SEC-018 test checks the events |
 | SEC-44 client IP only via trusted edge | Implemented | `trust proxy` = `TRUST_PROXY_HOPS` | Lab test in S1A (TC-NET-015) |
 
 ## Test execution record
@@ -90,6 +102,16 @@ Environment: Windows 11, Node 24.19. Runs on 2026-12-10: PostgreSQL 16 (embedded
 | 2026-12-11 | `tests/unit/otp-and-logging.test.ts` | 6 / 6 pass | TC-AUTH-020, RC-02 single use, social verification, TC-SEC-024 |
 | 2026-12-11 | Dependency gate (`scripts/audit-check.js`) | No blocking advisories | TC-SEC-035 |
 
+| 2026-12-11 | `tests/unit/files.test.ts` (real clamd + real Garage) | 16 / 16 pass | TC-SEC-018, 019, TC-FILE-005, 006, TC-SEC-036 (link unit), OQ-17 list |
+| 2026-12-11 | `tests/integration/profile-vehicles.test.ts` | 27 / 27 pass | TC-PRF-001 – 006; TC-VEH-001 – 003, 007 – 010; TC-FILE-001 – 003, 004 (S3 part), 005, 006; TC-SEC-014 (S3 part), 018, 019, 036 |
+| 2026-12-11 | `npm test` (serial, all 6 suites) | **132 / 132 pass** | as above |
+| 2026-12-11 | Build, typecheck, dependency gate (new: `sharp`, `@aws-sdk/client-s3`) | Pass; no new blocking advisories | TC-SEC-035 |
+| 2026-12-11 | Server smoke run (`dist/server.js` with the dev `.env`, real Garage + clamd): register → add vehicle → upload photo → fetch link | 201 / 201 / 200 / 200 (image/jpeg); no server errors | – |
+
+Services from 2026-12-11 also include **Garage** (S3 API) and **ClamAV** (`clamav` profile) from `infra/docker-compose.dev.yml`. CI starts both before the tests (`.github/workflows/ci.yml`); that CI change has not run yet (see open item 1).
+
+Known limit of the real-scanner test: ClamAV matches the EICAR test string only at the start of a file, so a JPEG carrying EICAR inside it is reported clean. The real clamd is therefore tested on the raw EICAR file, and the API's "malware found → 422, nothing stored" path is tested with the dev scanner. Testing with real malware samples is lab work (S3A, TC-DOC-*).
+
 Note: two suites run in parallel share one Redis test database and flush each other's state. Always run with `npm test` (serial).
 
 ### Defects found and fixed during the runs
@@ -103,11 +125,47 @@ Note: two suites run in parallel share one Redis test database and flush each ot
 
 | register-decisions test (first run) | Google / Apple emails were stored in the case the verifier returned, so one address could exist twice | Route lower-cases every social email before the uniqueness check | Pass |
 | register-decisions test (first run) | Test expected a new admin access JWT to differ; within the same second it is byte-identical (test defect) | Test compares the rotated refresh cookie and CSRF token | Pass |
+| TC-FILE-006 first run | An oversized upload got 413 before the client finished sending, so the client saw a connection reset instead of the 413 (a real app would too) | Bodies up to 2 × the limit are drained (not kept) before answering; beyond that the connection is closed | Pass |
+| Full serial run (S3) | `otp-and-logging.test.ts` passed but Jest never exited: the shared Redis client connects on import and the unit test never closed it (showed up once tests used Docker Redis instead of the in-memory stand-in) | `afterAll(redis.quit)` in that test | Pass; full run exits |
 | Full serial run | Test replayed the spent refresh cookie, then expected the new session to work; replay correctly revokes the whole session (SEC-09) – test defect | Test now asserts both: new session works, replay revokes it | Pass |
 
 ### Not yet executed (needs later sprints or the lab)
 
 - TC-AUTH-010 (Pending mechanic never matched end to end) – S6 wiring; the filter itself is covered by TC-MAT-001.
+- TC-VEH-004 – 006 (vehicle gate redirects), photo display on C-17 / M-10 – Flutter app (S3 app part).
+- TC-FILE-004 at the storage level (documents admin-only in the document store) – S3A.
 - TC-AUTH-013, 017, TC-LOC-* – Flutter app (not started). Flutter 3.50.3 and the Android SDK are installed; the app runs on a real Android phone over USB.
 - Real Firebase project (phone, Google, Apple) – verifier tested with locally signed tokens only; Apple sign-in on iOS needs an Apple Developer account.
 - TC-NET-*, TC-SIEM-*, TC-RVB-*, TC-AVL-*, TC-DOC-*, TC-AIV-* – lab and M11 sprints.
+
+## Change record of 2026-12-11 (S3)
+
+Every file added or changed in this step (not yet committed).
+
+| File | Change | Why |
+|---|---|---|
+| `docs/PROGRESS.md` | Open items 2 and 6 closed; items 9 and 10 added; S3 rows in the sprint, requirement, control and test tables; this record | Progress tracking |
+| `docs/DECISIONS.md` | IMP-19 – IMP-23 added (Proposed); team open items updated | Choices the register does not fix |
+| `docs/ENGINEERING_ASSESSMENT.md` | Dated update section added; the 10 Dec text is kept as written | Several start-of-project statements are no longer true |
+| `README.md` | Docker "%" workaround removed; Garage, ClamAV and test-database first-start steps; S3 status | Folder renamed; new services |
+| `infra/docker-compose.dev.yml` | Garage (S3 API) and ClamAV (`clamav` profile) services and volumes | TD-02, TD-14 |
+| `infra/garage/garage.toml`, `infra/garage/init.sh` | **New.** Dev-only Garage configuration; one-time layout, key and bucket setup | IMP-23 |
+| `.github/workflows/ci.yml` | Starts Garage and ClamAV and waits for clamd before the tests; `FILE_LINK_SECRET` | Tests use the real services (not yet run in CI) |
+| `backend/package.json`, `package-lock.json` | `sharp` 0.35.6, `@aws-sdk/client-s3` 3.1189.0 (exact versions) | Re-encoding photos; S3 API |
+| `backend/.env.example` (and the local, uncommitted `.env`) | Storage, file-link and scanner settings | New configuration |
+| `backend/src/config/env.ts` | `STORAGE_DRIVER`, `S3_*`, `FILE_LINK_SECRET`, `MALWARE_SCANNER`, `CLAMD_*`; memory store and dev scanner refused in production | Fail-safe configuration (SEC-23) |
+| `backend/src/config/business.ts` | `vehicles` and `photos` values | RC-03, IMP-20, IMP-21 |
+| `backend/src/config/vehicle-catalogue.ts` | **New.** Fixed make/model list | OQ-17, IMP-19 |
+| `backend/src/shared/errors.ts` | Codes `FILE_TOO_LARGE`, `UNSUPPORTED_FILE_TYPE`, `UPLOAD_REJECTED`, `UPLOAD_UNAVAILABLE`, `VEHICLE_LIMIT`, `VEHICLE_IN_USE` (AR/EN) | New error cases |
+| `backend/src/shared/storage.ts` | **New.** Storage adapter (S3 API; in-memory for dev/tests) | S3 task 1, TD-02 |
+| `backend/src/shared/scanner.ts` | **New.** clamd client; dev scanner | TD-14, OQ-31 |
+| `backend/src/modules/files/photo-pipeline.ts`, `access.ts`, `routes.ts` | **New.** Photo pipeline, access policy and user-bound links, `GET /v1/files/:token` | S3 tasks 1, 2, 8 – 10 |
+| `backend/src/modules/vehicles/routes.ts` | **New.** `/v1/vehicles` (catalogue, list, add, edit, remove) | F-03 |
+| `backend/src/modules/users/routes.ts` | `PATCH /v1/me`, `PUT`/`DELETE /v1/me/photo`, `GET /v1/me/privacy`; `GET /v1/me` adds `photoUrl`, `vehicleCount` | F-02, S3 task 6, BR-10 |
+| `backend/src/app.ts` | Wires the new routers; storage and scanner can be injected | Tests |
+| `backend/tests/setup-env.ts` | Test settings for Garage, clamd and file links | Tests |
+| `backend/tests/unit/otp-and-logging.test.ts` | Closes Redis after the suite | Defect: Jest did not exit |
+| `backend/tests/helpers/images.ts`, `tests/unit/files.test.ts`, `tests/integration/profile-vehicles.test.ts` | **New.** Synthetic images and the S3 tests (16 + 27) | S3 test cases |
+
+Local environment (not in the repository): Compose project now `fenak-dev`; `fenak_test` database created; both databases migrated; dev database seeded (open item 10).
+

@@ -86,6 +86,23 @@ export const business = {
     backups: 30,
   },
 
+  vehicles: {
+    maxPerCustomer: 5, // RC-03 / INC-05: several vehicles, up to 5
+    minYear: 1970, // IMP-21 (proposed): older cars are common in Egypt; max = current year + 1
+    maxYearAhead: 1,
+  },
+
+  photos: {
+    // Profile and request photos (S3, OQ-31). Values not fixed by the register: IMP-20 (proposed).
+    maxBytes: 5 * 1024 * 1024, // received file; the app compresses before upload
+    minEdgePx: 200, // shorter side
+    maxInputPixels: 40_000_000, // decompression-bomb guard
+    maxOutputEdgePx: { profile: 1024, request: 1600 },
+    jpegQuality: 85,
+    linkTtlSec: 5 * 60, // short-lived, user-bound links (SEC-16, TC-SEC-036)
+    uploadsPerUserPerHour: 20,
+  },
+
   verification: {
     // RC-04
     maxFileBytes: 10 * 1024 * 1024,

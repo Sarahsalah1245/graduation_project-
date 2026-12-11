@@ -3,6 +3,10 @@ import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { FirebaseOtpVerifier } from '../../src/modules/auth/otp';
 import { createLogger } from '../../src/shared/logger';
+import { redis } from '../../src/shared/redis';
+
+// otp.ts imports the shared Redis client, which connects on import; close it so Jest can exit.
+afterAll(() => redis.quit());
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const pub = publicKey.export({ type: 'spki', format: 'pem' }).toString();

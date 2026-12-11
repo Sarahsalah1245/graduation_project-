@@ -23,6 +23,21 @@ const schema = z.object({
   ID_HMAC_KEY: secret,
   // GAP-29: apps below this version get 426 UPDATE_REQUIRED and show a blocking update screen.
   MIN_APP_VERSION: z.string().regex(/^\d+\.\d+\.\d+$/).default('1.0.0'),
+  // File storage (TD-02): S3 API for the cloud demo bucket and the lab's Garage. "memory" is for
+  // development/tests only and is refused in production.
+  STORAGE_DRIVER: z.enum(['s3', 'memory']).default('s3'),
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_REGION: z.string().min(1).default('garage'),
+  S3_BUCKET: z.string().min(3).default('fenak-files'),
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+  // Signs the short-lived, user-bound file links (photos are never public URLs).
+  FILE_LINK_SECRET: secret,
+  // Malware scanning (TD-14, OQ-31): clamd for every upload; "dev" (EICAR test string only) is
+  // for development/tests and is refused in production. Uploads fail closed when clamd is down.
+  MALWARE_SCANNER: z.enum(['clamd', 'dev']).default('clamd'),
+  CLAMD_HOST: z.string().min(1).default('127.0.0.1'),
+  CLAMD_PORT: z.coerce.number().int().positive().default(3310),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -37,6 +52,12 @@ function load(): Env {
   if (env.NODE_ENV === 'production' && env.OTP_PROVIDER === 'dev') {
     // Fail closed: the development OTP verifier must never run in production (SEC-38).
     throw new Error('OTP_PROVIDER=dev is not allowed in production');
+  }
+  if (env.NODE_ENV === 'production' && (env.STORAGE_DRIVER === 'memory' || env.MALWARE_SCANNER === 'dev')) {
+    throw new Error('STORAGE_DRIVER=memory and MALWARE_SCANNER=dev are not allowed in production');
+  }
+  if (env.STORAGE_DRIVER === 's3' && (!env.S3_ACCESS_KEY || !env.S3_SECRET_KEY)) {
+    throw new Error('S3_ACCESS_KEY and S3_SECRET_KEY are required when STORAGE_DRIVER=s3');
   }
   if (new Set([env.JWT_ACCESS_SECRET, env.JWT_REFRESH_SECRET, env.ADMIN_JWT_SECRET]).size !== 3) {
     throw new Error('JWT secrets must be distinct per token type and audience');
