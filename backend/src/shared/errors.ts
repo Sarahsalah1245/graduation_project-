@@ -51,6 +51,10 @@ export const messages = {
     en: 'Uploads are unavailable right now. Your previous photo was kept. Please try again later.',
     ar: 'الرفع غير متاح الآن. تم الاحتفاظ بصورتك السابقة. من فضلك حاول لاحقًا.',
   },
+  DOCUMENT_INTEGRITY_FAILED: {
+    en: 'Document integrity check failed. The document is blocked and the team has been alerted.',
+    ar: 'فشل التحقق من سلامة المستند. تم حظر المستند وتنبيه الفريق.',
+  },
   VEHICLE_LIMIT: { en: 'You can save up to 5 vehicles.', ar: 'يمكنك حفظ 5 سيارات كحد أقصى.' },
   VEHICLE_IN_USE: {
     en: 'This vehicle has an open request, so it cannot be changed or removed until the request ends.',
@@ -87,6 +91,7 @@ const STATUS: Record<ErrorCode, number> = {
   UNSUPPORTED_FILE_TYPE: 415,
   UPLOAD_REJECTED: 422,
   UPLOAD_UNAVAILABLE: 503,
+  DOCUMENT_INTEGRITY_FAILED: 409,
   VEHICLE_LIMIT: 409,
   VEHICLE_IN_USE: 409,
   INTERNAL: 500,

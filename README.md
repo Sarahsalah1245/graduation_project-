@@ -8,12 +8,14 @@ The engineering specification is in [`docs/spec/`](docs/spec/):
 `Test_scenarios.md` (test cases), plus the *Conflicts & Team Decisions Register* (`Decisions_Register.pdf`)
 for decided values. When they disagree, the newer one wins (register, "Source-of-truth order"). Progress and test evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 Implementation choices awaiting confirmation: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+Document security procedures (integrity failure, keys, backups): [`docs/runbooks/document-security.md`](docs/runbooks/document-security.md).
 
 ## Repository layout
 
 | Path | Contents | Status |
 |---|---|---|
 | `backend/` | Node.js + Express + TypeScript modular monolith (Prisma, PostgreSQL, Redis) | S1 tested, S2 and S3 backend tested |
+| `document-service/` | Mechanic document intake (S3A): mTLS-only Node.js + TypeScript service, ClamAV, SHA-256 hash store, AES-256-GCM with OpenBao, isolated Storage zone | S3A tested (lab parts open) |
 | `infra/` | Docker Compose for local dependencies; lab configurations follow in S1A / S8A | Started |
 | `docs/` | Specifications, progress record, decision log, assessment | – |
 | `mobile/` | Flutter app (customer + mechanic) | Not started |
@@ -45,6 +47,23 @@ npm run admin:create -- --phone 010XXXXXXXX --first Name --last Admin --level SU
 npm test                         # unit + integration tests (serial; uses Redis DB 1, or REDIS_URL=memory://)
 npm run dev                      # API on :3000, metrics on :9464
 ```
+
+## Document service – local setup (S3A)
+
+Needs the Docker option above. From the repository root:
+
+```bash
+sh infra/dev-certs/make-certs.sh                 # dev CA + mTLS certificates (git-ignored)
+docker compose -f infra/docker-compose.dev.yml --profile clamav up -d
+sh infra/document-service/init.sh                # database role and schema, document bucket, OpenBao
+                                                 # (run again after every restart: OpenBao starts sealed)
+docker compose -f infra/docker-compose.dev.yml --profile clamav --profile docs up -d --build document-service
+
+cd document-service && npm ci && npm test        # 32 tests against real PostgreSQL, clamd, OpenBao, Garage
+```
+
+The document store (`garage-docs`) has no published port: only the document service can reach it. The API
+reaches the service at `https://localhost:53443` with its client certificate (`DOCUMENT_SERVICE_*` in `.env`).
 
 ## Rules that apply to every contribution
 

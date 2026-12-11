@@ -9,57 +9,62 @@ permissions:
   contents: read
 
 jobs:
-  backend:
+  # One job, one stack: the same infra/docker-compose.dev.yml and init scripts that developers use
+  # (PostgreSQL, Redis, Garage, ClamAV, the isolated document store, OpenBao and the document service).
+  # Test settings come from backend/tests/setup-env.ts and document-service/tests/setup-env.ts.
+  test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: fenak
-          POSTGRES_PASSWORD: fenak_ci_only
-          POSTGRES_DB: fenak_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U fenak" --health-interval 5s --health-timeout 5s --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
     env:
-      NODE_ENV: test
-      DATABASE_URL: postgresql://fenak:fenak_ci_only@localhost:5432/fenak_test
-      REDIS_URL: redis://localhost:6379/1
-      JWT_ACCESS_SECRET: ci-only-access-secret-at-least-32-characters
-      JWT_REFRESH_SECRET: ci-only-refresh-secret-at-least-32-characters
-      ADMIN_JWT_SECRET: ci-only-admin-secret-at-least-32-characters-x
-      OTP_PROVIDER: dev
-      FILE_LINK_SECRET: ci-only-file-link-secret-at-least-32-characters
-      # S3 tests use the real Garage store and real clamd (ports and dev key as in tests/setup-env.ts)
+      COMPOSE: docker compose -f infra/docker-compose.dev.yml --profile clamav --profile docs
     steps:
       - uses: actions/checkout@v4
-      - name: Start Garage (S3 API) and ClamAV
-        working-directory: .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            document-service/package-lock.json
+
+      - name: Start dependencies
         run: |
-          docker compose -f infra/docker-compose.dev.yml --profile clamav up -d garage clamav
-          sleep 5 && sh infra/garage/init.sh
+          sh infra/dev-certs/make-certs.sh
+          $COMPOSE up -d --wait postgres
+          $COMPOSE up -d redis garage clamav garage-docs openbao
+          sleep 5
+          sh infra/garage/init.sh
+          sh infra/document-service/init.sh
+          $COMPOSE exec -T postgres createdb -U fenak fenak_test
       - name: Wait for clamd (signature download on first start)
-        working-directory: .
         run: |
           for i in $(seq 1 60); do
             if printf 'zPING\0' | nc -w 3 127.0.0.1 53310 | grep -q PONG; then echo "clamd ready"; exit 0; fi
             sleep 10
           done
           echo "clamd did not start"; exit 1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      - run: npm ci
-      - run: npx prisma migrate deploy
-      - run: npm run typecheck
-      - run: npm test -- --ci
-      # SEC-30 / TC-SEC-035: fail on known High/Critical vulnerabilities
-      - run: npm audit --omit=dev --json | node scripts/audit-check.js
+      - name: Start the document service (needs the OpenBao token from the init script)
+        run: $COMPOSE up -d --build document-service
+
+      - name: Backend
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://fenak:fenak_dev_only@127.0.0.1:55432/fenak_test
+        run: |
+          npm ci
+          npx prisma migrate deploy
+          npm run typecheck
+          npm test -- --ci
+      - name: Document service
+        working-directory: document-service
+        run: |
+          npm ci
+          npm run typecheck
+          npm test -- --ci
+      # SEC-30 / TC-SEC-035: fail on known High/Critical vulnerabilities in production dependencies
+      - name: Dependency gate
+        run: |
+          (cd backend && npm audit --omit=dev --json | node scripts/audit-check.js)
+          (cd document-service && npm audit --omit=dev --json | node ../backend/scripts/audit-check.js)
+      - name: Service logs on failure
+        if: failure()
+        run: $COMPOSE logs --tail 100 document-service openbao

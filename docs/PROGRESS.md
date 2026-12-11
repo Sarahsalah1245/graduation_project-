@@ -3,7 +3,7 @@
 Statuses: **Not Started** · **In Progress** · **Implemented** (code exists, not fully verified) · **Tested** (behaviour verified by executed tests listed below) · **Blocked**.
 A feature is complete only when it is **Tested**. Test IDs are the original IDs from `docs/spec/Test_scenarios.md`.
 
-Last updated: 2026-12-11. Traceability now also covers the Decisions Register IDs (RC, SD, TD, GAP, OQ) in `docs/spec/Decisions_Register.pdf`. Later on 2026-12-11: open items 2 and 6 closed, S3 backend tested (see "Change record of 2026-12-11 (S3)" at the end).
+Last updated: 2026-12-11. Traceability now also covers the Decisions Register IDs (RC, SD, TD, GAP, OQ) in `docs/spec/Decisions_Register.pdf`. Later on 2026-12-11: open items 2 and 6 closed, S3 backend tested, S3A document service tested (see the change records at the end).
 
 ## Open items (blocking or pending) – check this list first
 
@@ -19,6 +19,8 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | 8 | Supervisor approval of the register, legal checks L-01 – L-17, rules of engagement, synthetic dataset register (SEC-67) | S1A, S1B, S3A, any real user | Team / supervisor | Open |
 | 9 | Review the proposed S3 values: vehicle make/model list, photo limits, minimum vehicle year, link lifetime (`docs/DECISIONS.md` IMP-19 – IMP-23) | S3 sign-off | Team | Open |
 | 10 | Local Docker data moved: the Compose project is now `fenak-dev` (volume `fenak-dev_pgdata`, migrated and seeded on 2026-12-11). The old workaround project `fenak` (stopped containers `fenak-postgres-1`, `fenak-redis-1`, volume `fenak_pgdata`) still exists and can be removed once nothing in it is needed | Local development | Developer machine | Open |
+| 11 | Review the proposed S3A choices (`docs/DECISIONS.md` IMP-24 – IMP-29): document service runtime and contract, dimension limits, document database, sticky integrity failure, local OpenBao, MVP alert rules | S3A sign-off | Team | Open |
+| 12 | Lab parts of S3A: Storage-zone firewall rules and their alerts (TC-DOC-013, TC-NET-004, TC-SIEM-002), Wazuh rules for the document events, ClamAV signature mirror (TD-20), step-ca certificates instead of the dev CA, backup and restore tooling (GAP-39) | S3A lab completion | Team (needs S1A) | Open |
 
 ## Sprint status
 
@@ -30,7 +32,8 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | 2 | S1B AI PoC | Not Started | Python AI worker; synthetic dataset register required first (SEC-67). |
 | 3 | S2 Authentication, roles, consent, shell | In Progress | **Backend Tested, aligned with the Decisions Register** (social sign-in, password reset, phone change, admin cookies + CSRF, SD-06 limits, minimum app version). Flutter shell (G-01 – G-05) and React admin login (A-01) not started. SIEM shipping is pino structured security events (MVP decision); Wazuh in the final product. |
 | 4 | S3 Profiles, vehicles, file storage | In Progress | **Backend Tested** (2026-12-11): profile edit, privacy section, photo pipeline (size → magic bytes → ClamAV → decode limits → re-encode without metadata), S3-API storage adapter (Garage locally), short-lived user-bound photo links, per-category read access, vehicles (up to 5, fixed make/model list, open-request lock, soft delete). Flutter screens C-15, C-16, C-17, M-10 and the vehicle-gate redirects (task 5) wait for the S2 app shell. Proposed values in IMP-19 – IMP-23. |
-| 5+ | S3A – S13, S10A, S11, S11A, S11B | Not Started | |
+| 5 | S3A Secure document intake & encrypted storage | In Progress | **Document service Tested** (2026-12-11): separate service behind mutual TLS; pipeline size → type → header dimensions → ClamAV → SHA-256 → encrypt (AES-256-GCM, keys wrapped by OpenBao) → isolated store; append-only hash store and access log; integrity check on every open with blocking and alert (SD-24); MVP alert rules; Storage zone as an isolated Docker network (verified). Written procedures in `docs/runbooks/document-security.md`. Lab parts wait for S1A (open item 12). |
+| 6+ | S4 – S13, S4A, S8A, S10A, S11, S11A, S11B | Not Started | |
 
 ## Requirement status (implemented so far)
 
@@ -84,6 +87,14 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | TD-14 / PRO-19 ClamAV, fail closed | Tested | clamd INSTREAM client against the real `clamav/clamav` container; uploads refused when it is down | `files.test.ts` (real clamd: clean JPEG OK, EICAR found; unreachable → refused), scanner-down API test |
 | SEC-16 file access control (private bucket, 5-min links bound to one user, access re-checked on use, 404 on every refusal) | Tested | `modules/files/access.ts`, `modules/files/routes.ts` | TC-FILE-003, TC-SEC-036, TC-SEC-014 (S3 part), OQ-05 photo visibility |
 | S3 task 10 rejected uploads to the SIEM | Tested | `upload_rejected`, `upload_refused_scanner_down`, `file_link_rejected`, `file_access_denied` security events (pino, MVP) | TC-SEC-018 test checks the events |
+| ITR-DOC-01 ClamAV on every document, fail closed | Tested | `document-service/src/app.ts`, real clamd | TC-DOC-001, 002 (EICAR in a PDF stream detected by real ClamAV), scanner-down test |
+| ITR-DOC-02 size, magic bytes, dimensions before any decoding | Tested | `document-service/src/inspect.ts` | TC-DOC-003 – 006 |
+| ITR-DOC-03 SHA-256 as received in an append-only store; verified on every open | Tested | `document_hashes` (grants + trigger), `hashMatches` | TC-DOC-008 – 010 |
+| ITR-DOC-04 AES-256 at rest, keys away from the files (TD-16) | Tested | AES-256-GCM per document, wrapped by OpenBao Transit | TC-DOC-011; TC-DOC-012 unit part (full restore test: S9) |
+| ITR-DOC-05 every open, download and delete logged | Tested | `access_log` + security events | TC-DOC-014 |
+| ITR-DOC-06 alert rules (MVP: pino) | Tested | `document-service/src/alerts.ts` | TC-SIEM-001, 003, 004, 005 (limitation recorded), 007 |
+| ITR-NET-06 only the document service reaches the Storage zone | Tested (MVP Docker form) | `storage-zone` internal network, no published port | Manual check 2026-12-11 (below); lab firewall form: TC-DOC-013, TC-NET-004 (S1A) |
+| PRO-14 mutual TLS API → document service | Tested | `document-service/src/server.ts`, `backend/src/shared/document-client.ts` | no / foreign-CA certificate refused at handshake; same-CA non-API name refused (403) |
 | SEC-44 client IP only via trusted edge | Implemented | `trust proxy` = `TRUST_PROXY_HOPS` | Lab test in S1A (TC-NET-015) |
 
 ## Test execution record
@@ -108,6 +119,13 @@ Environment: Windows 11, Node 24.19. Runs on 2026-12-10: PostgreSQL 16 (embedded
 | 2026-12-11 | Build, typecheck, dependency gate (new: `sharp`, `@aws-sdk/client-s3`) | Pass; no new blocking advisories | TC-SEC-035 |
 | 2026-12-11 | Server smoke run (`dist/server.js` with the dev `.env`, real Garage + clamd): register → add vehicle → upload photo → fetch link | 201 / 201 / 200 / 200 (image/jpeg); no server errors | – |
 
+| 2026-12-11 | `document-service` `tests/unit.test.ts` | 11 / 11 pass | TC-DOC-004 – 006 (inspection), TC-DOC-012 (unit), GAP-36 time rule |
+| 2026-12-11 | `document-service` `tests/service.test.ts` (real mTLS, PostgreSQL, clamd, OpenBao, Garage) | 21 / 21 pass | TC-DOC-001 – 011, 014; TC-SIEM-001, 003, 004, 005, 007; fail-closed cases |
+| 2026-12-11 | `backend` `tests/integration/document-service.test.ts` against the document service **container** | 4 / 4 pass | API client end to end; error mapping; fail closed; non-API certificate refused |
+| 2026-12-11 | `npm test` backend (serial, 7 suites) | **136 / 136 pass** | as above |
+| 2026-12-11 | Storage-zone isolation check (Docker): reach `garage-docs:3900` from the document service, the API's network, the management network; outbound from the Storage zone | Only the document service reaches it (HTTP 403 from Garage); others: name not resolvable; no published port; Storage zone has no route out | ITR-NET-06 (MVP form of TC-DOC-013 / TC-NET-004) |
+| 2026-12-11 | Dependency gate, document service | No blocking advisories (19 moderate, dev-only via Jest 29, as in the backend) | TC-SEC-035 |
+
 Services from 2026-12-11 also include **Garage** (S3 API) and **ClamAV** (`clamav` profile) from `infra/docker-compose.dev.yml`. CI starts both before the tests (`.github/workflows/ci.yml`); that CI change has not run yet (see open item 1).
 
 Known limit of the real-scanner test: ClamAV matches the EICAR test string only at the start of a file, so a JPEG carrying EICAR inside it is reported clean. The real clamd is therefore tested on the raw EICAR file, and the API's "malware found → 422, nothing stored" path is tested with the dev scanner. Testing with real malware samples is lab work (S3A, TC-DOC-*).
@@ -127,13 +145,15 @@ Note: two suites run in parallel share one Redis test database and flush each ot
 | register-decisions test (first run) | Test expected a new admin access JWT to differ; within the same second it is byte-identical (test defect) | Test compares the rotated refresh cookie and CSRF token | Pass |
 | TC-FILE-006 first run | An oversized upload got 413 before the client finished sending, so the client saw a connection reset instead of the 413 (a real app would too) | Bodies up to 2 × the limit are drained (not kept) before answering; beyond that the connection is closed | Pass |
 | Full serial run (S3) | `otp-and-logging.test.ts` passed but Jest never exited: the shared Redis client connects on import and the unit test never closed it (showed up once tests used Docker Redis instead of the in-memory stand-in) | `afterAll(redis.quit)` in that test | Pass; full run exits |
+| S3A first service run | Status update returned 500: PostgreSQL could not infer one type for a parameter used both as a value and in a comparison | Explicit `::varchar` casts | Pass |
 | Full serial run | Test replayed the spent refresh cookie, then expected the new session to work; replay correctly revokes the whole session (SEC-09) – test defect | Test now asserts both: new session works, replay revokes it | Pass |
 
 ### Not yet executed (needs later sprints or the lab)
 
 - TC-AUTH-010 (Pending mechanic never matched end to end) – S6 wiring; the filter itself is covered by TC-MAT-001.
 - TC-VEH-004 – 006 (vehicle gate redirects), photo display on C-17 / M-10 – Flutter app (S3 app part).
-- TC-FILE-004 at the storage level (documents admin-only in the document store) – S3A.
+- TC-FILE-004 at the storage level: covered by the document service (only it reaches the store; mechanics never receive content). The A-04 path itself is S4.
+- TC-DOC-013, TC-NET-004, TC-SIEM-002 (firewall form), TC-SIEM-006 (log source silent) – lab (S1A). TC-DOC-015 – 016 – S4 / S4A; TC-DOC-017 – 018 – retention jobs.
 - TC-AUTH-013, 017, TC-LOC-* – Flutter app (not started). Flutter 3.50.3 and the Android SDK are installed; the app runs on a real Android phone over USB.
 - Real Firebase project (phone, Google, Apple) – verifier tested with locally signed tokens only; Apple sign-in on iOS needs an Apple Developer account.
 - TC-NET-*, TC-SIEM-*, TC-RVB-*, TC-AVL-*, TC-DOC-*, TC-AIV-* – lab and M11 sprints.
@@ -168,4 +188,24 @@ Every file added or changed in this step (not yet committed).
 | `backend/tests/helpers/images.ts`, `tests/unit/files.test.ts`, `tests/integration/profile-vehicles.test.ts` | **New.** Synthetic images and the S3 tests (16 + 27) | S3 test cases |
 
 Local environment (not in the repository): Compose project now `fenak-dev`; `fenak_test` database created; both databases migrated; dev database seeded (open item 10).
+
+## Change record of 2026-12-11 (S3A)
+
+| File | Change | Why |
+|---|---|---|
+| `document-service/` | **New** service: `src/` (config, inspect, keys, scanner, storage, repo, alerts, app, server), `sql/schema.sql`, tests (32), `Dockerfile`, `package.json` (exact versions) | S3A tasks 1 – 8 |
+| `backend/src/shared/document-client.ts` | **New.** mTLS client used by S4 and retention jobs | PRO-14 |
+| `backend/src/config/env.ts` | `DOCUMENT_SERVICE_URL` and certificate paths; https and certificates required together | Fail-safe configuration |
+| `backend/.env.example` (and the local `.env`) | Document service URL and certificate paths | New configuration |
+| `backend/src/shared/errors.ts` | `DOCUMENT_INTEGRITY_FAILED` (AR/EN) | SD-24 message on A-04 |
+| `backend/tests/setup-env.ts`, `tests/integration/document-service.test.ts` | Settings and 4 tests against the container | End to end |
+| `infra/docker-compose.dev.yml` | `garage-docs` on the internal `storage-zone` network, `openbao`, `document-service` (profile `docs`), networks | MVP Storage zone, TD-16 |
+| `infra/garage/garage-docs.toml`, `infra/openbao/config.hcl` | **New** dev configurations | Same |
+| `infra/document-service/init.sh`, `docker.env` | **New.** One-time setup (database role and schema, document bucket, OpenBao init/unseal/key/policy/token); container settings | Same |
+| `infra/dev-certs/make-certs.sh` | **New.** Dev CA and certificates (server, API client, two negative-test clients) | PRO-14 locally; step-ca in the lab |
+| `.gitignore` | Generated certificates and dev secrets ignored | SEC-23 |
+| `.github/workflows/ci.yml` | One job running the compose stack and both test suites and dependency gates | Same stack as developers (not yet run) |
+| `docs/runbooks/document-security.md` | **New.** Pipeline order, SD-24 procedure, key handling, backups, signature updates, alert rules | S3A Definition of Done |
+| `docs/DECISIONS.md` | IMP-24 – IMP-29 | Choices the register does not fix |
+| `docs/PROGRESS.md`, `README.md` | S3A status, evidence and setup | Tracking |
 

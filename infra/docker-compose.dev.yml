@@ -52,8 +52,59 @@ services:
       - clamdb:/var/lib/clamav
     mem_limit: 3g
 
+  # ---- S3A document intake (MIT-04) -------------------------------------------------------------
+  # MVP Storage zone = an isolated Docker network that only the document service can reach (register,
+  # OQ-21 update). garage-docs has no published port and sits only on "storage-zone" (internal: no
+  # route out, no other service attached). First start: sh infra/document-service/init.sh
+  garage-docs:
+    image: dxflrs/garage:v2.1.0
+    networks: [storage-zone]
+    volumes:
+      - ./garage/garage-docs.toml:/etc/garage.toml:ro
+      - garagedocsmeta:/var/lib/garage/meta
+      - garagedocsdata:/var/lib/garage/data
+    mem_limit: 512m
+
+  # Key server (TD-16): master key in the Transit engine, away from the files. Sealed on every start;
+  # unsealed by the init script with the dev unseal key (lab: two custodians hold the unseal keys).
+  openbao:
+    image: openbao/openbao:2.4.1
+    command: ["server", "-config=/openbao/config/config.hcl"]
+    cap_add: [IPC_LOCK]
+    ports:
+      - "127.0.0.1:58200:8200"
+    networks: [default, management]
+    volumes:
+      - ./openbao/config.hcl:/openbao/config/config.hcl:ro
+      - openbaodata:/openbao/file
+    mem_limit: 256m
+
+  # Document service (M11 part 1, conflict 3): mTLS-only API for the main API (PRO-14).
+  # Build and start: docker compose -f infra/docker-compose.dev.yml --profile clamav --profile docs up -d --build
+  document-service:
+    build: ../document-service
+    profiles: ["docs"]
+    env_file: ./document-service/docker.env
+    ports:
+      - "127.0.0.1:53443:8443"
+    networks: [default, storage-zone, management]
+    volumes:
+      - ./dev-certs/out:/certs:ro
+      - ./document-service/out:/secrets:ro
+    depends_on: [postgres, garage-docs, openbao]
+    mem_limit: 512m
+
+networks:
+  default: {}
+  storage-zone:
+    internal: true
+  management: {}
+
 volumes:
   pgdata:
   garagemeta:
   garagedata:
   clamdb:
+  garagedocsmeta:
+  garagedocsdata:
+  openbaodata:

@@ -38,6 +38,11 @@ const schema = z.object({
   MALWARE_SCANNER: z.enum(['clamd', 'dev']).default('clamd'),
   CLAMD_HOST: z.string().min(1).default('127.0.0.1'),
   CLAMD_PORT: z.coerce.number().int().positive().default(3310),
+  // Document service (S3A): mTLS client certificate of the API (PRO-14; lab: issued by step-ca).
+  DOCUMENT_SERVICE_URL: z.string().url().optional(),
+  DOCUMENT_SERVICE_CERT_FILE: z.string().optional(),
+  DOCUMENT_SERVICE_KEY_FILE: z.string().optional(),
+  DOCUMENT_SERVICE_CA_FILE: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;
@@ -55,6 +60,12 @@ function load(): Env {
   }
   if (env.NODE_ENV === 'production' && (env.STORAGE_DRIVER === 'memory' || env.MALWARE_SCANNER === 'dev')) {
     throw new Error('STORAGE_DRIVER=memory and MALWARE_SCANNER=dev are not allowed in production');
+  }
+  if (env.DOCUMENT_SERVICE_URL && !(env.DOCUMENT_SERVICE_CERT_FILE && env.DOCUMENT_SERVICE_KEY_FILE && env.DOCUMENT_SERVICE_CA_FILE)) {
+    throw new Error('DOCUMENT_SERVICE_CERT_FILE, _KEY_FILE and _CA_FILE are required with DOCUMENT_SERVICE_URL');
+  }
+  if (env.DOCUMENT_SERVICE_URL && !env.DOCUMENT_SERVICE_URL.startsWith('https://')) {
+    throw new Error('DOCUMENT_SERVICE_URL must use https (mutual TLS)');
   }
   if (env.STORAGE_DRIVER === 's3' && (!env.S3_ACCESS_KEY || !env.S3_SECRET_KEY)) {
     throw new Error('S3_ACCESS_KEY and S3_SECRET_KEY are required when STORAGE_DRIVER=s3');

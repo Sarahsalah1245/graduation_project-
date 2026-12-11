@@ -19,3 +19,8 @@ process.env.S3_SECRET_KEY ??= '0123456789abcdef0123456789abcdef0123456789abcdef0
 // Malware scanner: clamd from the compose "clamav" profile. Tests that need it skip with a message if it is down.
 process.env.MALWARE_SCANNER ??= 'clamd';
 process.env.CLAMD_PORT ??= '53310';
+// Document service container (compose profile "docs"), reached with the API's mTLS client certificate.
+process.env.DOCUMENT_SERVICE_URL ??= 'https://localhost:53443';
+process.env.DOCUMENT_SERVICE_CERT_FILE ??= `${__dirname}/../../infra/dev-certs/out/api-client.crt`;
+process.env.DOCUMENT_SERVICE_KEY_FILE ??= `${__dirname}/../../infra/dev-certs/out/api-client.key`;
+process.env.DOCUMENT_SERVICE_CA_FILE ??= `${__dirname}/../../infra/dev-certs/out/ca.crt`;
