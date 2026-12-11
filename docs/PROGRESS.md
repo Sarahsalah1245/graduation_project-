@@ -5,6 +5,19 @@ A feature is complete only when it is **Tested**. Test IDs are the original IDs 
 
 Last updated: 2026-12-11. Traceability now also covers the Decisions Register IDs (RC, SD, TD, GAP, OQ) in `docs/spec/Decisions_Register.pdf`.
 
+## Open items (blocking or pending) – check this list first
+
+| # | Item | Needed for | Owner | Status |
+|---|---|---|---|---|
+| 1 | Confirm the GitHub Actions CI run passed for commits `9d2f343` and `3406050` (repository is private; not visible without login) | Definition of Done, SEC-30 | Team (repo access) | Open |
+| 2 | Install Android Studio (Android SDK) so the Flutter app can run on Android; Flutter 3.50.3 is already installed and on PATH | S2 app screens (G-01 – G-06), all mobile sprints | Developer machine | Open |
+| 3 | Replace the placeholder EGP price ranges of the 10 service types with the team's market research (`backend/prisma/seed.ts`, then `npm run db:seed`) | C-02 / C-04 estimates (RC-10, RC-14) | Team | Open |
+| 4 | Create the Firebase project (phone auth with test numbers, Google and Apple sign-in, FCM); so far only locally signed test tokens were verified | Real sign-in, push notifications | Team | Open |
+| 5 | Apple Developer account for Sign in with Apple on iOS | RC-01 on iOS | Team | Open |
+| 6 | Docker Compose cannot read the "%" in the local folder name `Baselines%.mdFiles`; use the stdin workaround in `README.md`, or rename the folder (removing "%") | Local development | Developer machine | Workaround in place |
+| 7 | Confirm the Proposed items in `docs/DECISIONS.md` (IMP-01, 02, 08, 10, 11, 13 – 18) | Decision log | Team / supervisor | Open |
+| 8 | Supervisor approval of the register, legal checks L-01 – L-17, rules of engagement, synthetic dataset register (SEC-67) | S1A, S1B, S3A, any real user | Team / supervisor | Open |
+
 ## Sprint status
 
 | Order | Sprint | Status | Notes |
