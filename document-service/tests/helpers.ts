@@ -7,14 +7,15 @@ import { loadConfig } from '../src/config';
 import type { Deps } from '../src/app';
 import { buildDeps, createServer } from '../src/server';
 
-const certs = path.resolve(__dirname, '../../infra/dev-certs/out');
+const certs = process.env.CERT_DIR ?? path.resolve(__dirname, '../../infra/dev-certs/out');
 const read = (f: string) => readFileSync(path.join(certs, f));
 
-export type Identity = 'api' | 'other' | 'rogue' | 'none';
+export type Identity = 'api' | 'other' | 'rogue' | 'nosan' | 'none';
 const IDENTITY: Record<Exclude<Identity, 'none'>, { cert: Buffer; key: Buffer }> = {
   api: { cert: read('api-client.crt'), key: read('api-client.key') },
   other: { cert: read('other-client.crt'), key: read('other-client.key') }, // same CA, not the API
   rogue: { cert: read('rogue.crt'), key: read('rogue.key') }, // CN "fenak-api" from a foreign CA
+  nosan: { cert: read('api-nosan.crt'), key: read('api-nosan.key') }, // our CA, CN "fenak-api", no matching SAN (IMP-24)
 };
 
 export interface Running {

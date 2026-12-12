@@ -9,7 +9,7 @@ Decisions Register* (`docs/spec/Decisions_Register.pdf`); values chosen in imple
 
 | Item | Location | Who can reach it |
 |---|---|---|
-| Document files (ciphertext only) | Storage zone: `garage-docs`, bucket `fenak-documents` (lab: MinIO/Garage instance in the Storage segment) | Document service only (MVP: isolated Docker network `storage-zone`, no published port, no route out) |
+| Document files (ciphertext only) | Storage zone: `garage-docs`, bucket `fenak-documents` (lab: Garage instance in the Storage segment, TD-02 / IMP-23) | Document service only (MVP: isolated Docker network `storage-zone`, no published port, no route out) |
 | Per-document keys (wrapped) | Document database `fenak_docs`, table `documents.wrapped_key` | Document service (role `fenak_docs`) |
 | Master key | OpenBao Transit key `fenak-documents` (Management zone) | Document service token: encrypt/decrypt only; cannot read or export the key |
 | SHA-256 of each file as received | `fenak_docs.document_hashes` (append-only) | Document service: read + insert only |

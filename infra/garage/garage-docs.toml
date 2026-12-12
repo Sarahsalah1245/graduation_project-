@@ -1,4 +1,5 @@
-# Garage for DOCUMENTS (Storage zone) – LOCAL DEVELOPMENT ONLY. Reachable only from the document service. Secrets below are dev placeholders, never reused elsewhere.
+# Garage (S3-compatible, TD-02 / IMP-23) for MECHANIC DOCUMENTS (Storage zone; only the document service reaches it) – LOCAL STACK ONLY.
+# rpc_secret and admin_token come from the environment (GARAGE_DOCS_RPC_SECRET, GARAGE_DOCS_ADMIN_TOKEN, passed in as GARAGE_RPC_SECRET, GARAGE_ADMIN_TOKEN in .env).
 metadata_dir = "/var/lib/garage/meta"
 data_dir = "/var/lib/garage/data"
 db_engine = "sqlite"
@@ -6,7 +7,6 @@ replication_factor = 1
 
 rpc_bind_addr = "[::]:3901"
 rpc_public_addr = "127.0.0.1:3901"
-rpc_secret = "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
 
 [s3_api]
 s3_region = "garage"
@@ -15,4 +15,3 @@ root_domain = ".s3.garage-docs.localhost"
 
 [admin]
 api_bind_addr = "[::]:3903"
-admin_token = "dev-only-admin-token-not-a-secret"

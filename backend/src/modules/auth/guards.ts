@@ -59,7 +59,7 @@ const AUDIENCE_ROLES: Record<Audience, Role[]> = {
 };
 
 export interface AuthOptions {
-  /** Only the one-time phone verification route of a Google/Apple account sets this (SD-02). */
+  /** Only the one-time phone verification route of a Google account sets this (SD-02). */
   allowUnverifiedPhone?: boolean;
 }
 

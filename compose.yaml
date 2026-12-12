@@ -1,0 +1,438 @@
+# Fenak local stack (IMP-30). One command: `npm run up` (see README "Run locally").
+# LOCAL DEVELOPMENT AND DEMO ONLY – no Internet deployment before S1A (team decision 2026-12-12).
+#
+# Networks copy the five-zone design as closely as is practical on one machine:
+#   edge          public-facing proxy zone: NGINX and the API's front door (egress for Firebase key fetch)
+#   app           internal application zone: API, BullMQ worker, document service, AI worker
+#   data          internal data zone: PostgreSQL, Redis, Garage (photos), ClamAV
+#   storage-zone  internal Storage zone: garage-docs, reached only by the document service (ITR-NET-06)
+#   management    internal Management zone: OpenBao, reached only by the document service
+#   updates       egress for ClamAV signature updates only
+# Only NGINX publishes a port, on 127.0.0.1. Databases and storage are never reachable from the host
+# or from the edge network.
+name: fenak-local
+
+x-node-service: &node-service
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+x-api-env: &api-env
+  # "development" only allows the simulated Google sign-in tokens of the demo (IMP-33); every other
+  # production check (secrets, TLS, scanner, storage) still applies. The lab runs NODE_ENV=production.
+  NODE_ENV: development
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  PORT: "3000"
+  # SEC-14: the runtime role cannot change the schema. SEC-48: TLS with the dev CA, server name checked.
+  DATABASE_URL: postgresql://fenak_app:${APP_DB_PASSWORD}@postgres:5432/fenak?sslmode=require&sslaccept=strict&sslcert=/certs/ca.crt
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+  ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET}
+  ID_HMAC_KEY: ${ID_HMAC_KEY}
+  FILE_LINK_SECRET: ${FILE_LINK_SECRET}
+  OTP_PROVIDER: ${OTP_PROVIDER:-dev}
+  DEV_GOOGLE_SIGN_IN: ${DEV_GOOGLE_SIGN_IN:-true}
+  FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+  TRUST_PROXY_HOPS: "1"
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
+  STORAGE_DRIVER: s3
+  S3_ENDPOINT: http://garage:3900
+  S3_BUCKET: fenak-files
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY}
+  MALWARE_SCANNER: clamd
+  CLAMD_HOST: clamav
+  CLAMD_PORT: "3310"
+  DOCUMENT_SERVICE_URL: https://document-service:8443
+  DOCUMENT_SERVICE_CERT_FILE: /certs/api-client.crt
+  DOCUMENT_SERVICE_KEY_FILE: /certs/api-client.key
+  DOCUMENT_SERVICE_CA_FILE: /certs/ca.crt
+
+services:
+  # ---------------------------------------------------------------- edge
+  nginx:
+    image: nginxinc/nginx-unprivileged:1.28.2-alpine
+    restart: unless-stopped
+    user: "101:101"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    ports:
+      - "127.0.0.1:${FENAK_HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks: [edge]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ---------------------------------------------------------------- application
+  api:
+    <<: *node-service
+    build: { context: ./backend, target: runtime }
+    image: fenak/api:local
+    user: "1000:1000"
+    environment: *api-env
+    volumes:
+      - certs:/certs:ro
+    networks: [edge, app, data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      document-service: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  worker:
+    <<: *node-service
+    image: fenak/api:local
+    user: "1000:1000"
+    command: ["node", "dist/worker.js"]
+    environment: *api-env
+    volumes:
+      - certs:/certs:ro
+    networks: [app, data]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('fs').statSync('/tmp/worker-alive').mtimeMs>Date.now()-30000||process.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  document-service:
+    <<: *node-service
+    build: { context: ./document-service, target: runtime }
+    image: fenak/document-service:local
+    user: "1000:1000"
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PORT: "8443"
+      TLS_CERT_FILE: /certs/document-service.crt
+      TLS_KEY_FILE: /certs/document-service.key
+      TLS_CA_FILE: /certs/ca.crt
+      # IMP-24: only the API's certificate identity (CN and DNS SAN) is accepted.
+      ALLOWED_CLIENTS: fenak-api
+      DOCS_DATABASE_URL: postgresql://fenak_docs:${DOCS_DB_PASSWORD}@postgres:5432/fenak_docs?sslmode=verify-full&sslrootcert=/certs/ca.crt
+      S3_ENDPOINT: http://garage-docs:3900
+      S3_BUCKET: fenak-documents
+      S3_ACCESS_KEY: ${DOCS_S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${DOCS_S3_SECRET_KEY}
+      MALWARE_SCANNER: clamd
+      CLAMD_HOST: clamav
+      CLAMD_PORT: "3310"
+      KEY_PROVIDER: openbao
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /secrets/openbao-token
+      AI_WORKER_URL: http://ai-worker:8000
+      AI_WORKER_TOKEN: ${AI_WORKER_TOKEN}
+    volumes:
+      - certs:/certs:ro
+      - dev-secrets:/secrets:ro
+    networks: [app, data, storage-zone, management]
+    depends_on:
+      bootstrap: { condition: service_completed_successfully }
+      clamav: { condition: service_healthy }
+      ai-worker: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('net').connect(8443,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ai-worker:
+    build: { context: ./ai-worker }
+    image: fenak/ai-worker:local
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    environment:
+      AI_WORKER_TOKEN: ${AI_WORKER_TOKEN}
+    networks: [app]
+
+  # ---------------------------------------------------------------- data
+  postgres:
+    image: postgres:16.15-alpine
+    restart: unless-stopped
+    user: "70:70"
+    environment:
+      POSTGRES_USER: fenak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: postgres
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/certs/postgres.crt
+      - -c
+      - ssl_key_file=/certs/postgres.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - password_encryption=scram-sha-256
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - certs:/certs:ro
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    networks: [data]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fenak -d postgres -h /var/run/postgresql"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    user: "999:1000"
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--requirepass", "${REDIS_PASSWORD}"]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  garage:
+    image: dxflrs/garage:v2.1.0
+    restart: unless-stopped
+    user: "1001:1001"
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN}
+    volumes:
+      - ./infra/garage/garage.toml:/etc/garage.toml:ro
+      - garage:/var/lib/garage
+    networks: [data]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  clamav:
+    image: clamav/clamav:1.5.5
+    restart: unless-stopped
+    volumes:
+      - clamav:/var/lib/clamav
+    networks: [data, updates]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 15s
+      timeout: 10s
+      retries: 40
+      start_period: 120s
+
+  # ---------------------------------------------------------------- storage zone
+  garage-docs:
+    image: dxflrs/garage:v2.1.0
+    restart: unless-stopped
+    user: "1001:1001"
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_DOCS_RPC_SECRET}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_DOCS_ADMIN_TOKEN}
+    volumes:
+      - ./infra/garage/garage-docs.toml:/etc/garage.toml:ro
+      - garage-docs:/var/lib/garage
+    networks: [storage-zone]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------- management zone
+  openbao:
+    image: openbao/openbao:2.4.1
+    restart: unless-stopped
+    user: "100:1000"
+    command: ["bao", "server", "-config=/etc/openbao/config.hcl"]
+    environment:
+      SKIP_SETCAP: "true"
+    volumes:
+      - ./infra/openbao/config.hcl:/etc/openbao/config.hcl:ro
+      - openbao:/openbao/file
+    networks: [management]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    healthcheck:
+      # Healthy once the API answers (sealed or not); the bootstrap service unseals it.
+      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:8200/v1/sys/health?sealedcode=200&uninitcode=200' >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ---------------------------------------------------------------- one-shot setup
+  prepare:
+    build: { context: ./infra/bootstrap }
+    image: fenak/bootstrap:local
+    user: "0:0"   # only to create the dev CA and hand each non-root service its own files; exits at once
+    command: ["sh", "/opt/bootstrap/prepare.sh"]
+    network_mode: none
+    volumes:
+      - certs:/certs
+      - garage:/vol/garage
+      - garage-docs:/vol/garage-docs
+      - dev-secrets:/vol/secrets
+
+  bootstrap:
+    image: fenak/bootstrap:local
+    user: "1000:1000"
+    command: ["node", "/opt/bootstrap/bootstrap.mjs"]
+    environment:
+      PGHOST: postgres
+      PGUSER: fenak
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /certs/ca.crt
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      DOCS_DB_PASSWORD: ${DOCS_DB_PASSWORD}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN}
+      GARAGE_DOCS_ADMIN_TOKEN: ${GARAGE_DOCS_ADMIN_TOKEN}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      DOCS_S3_ACCESS_KEY: ${DOCS_S3_ACCESS_KEY}
+      DOCS_S3_SECRET_KEY: ${DOCS_S3_SECRET_KEY}
+      OPENBAO_ADDR: http://openbao:8200
+    volumes:
+      - certs:/certs:ro
+      - dev-secrets:/secrets
+      - ./document-service/sql/schema.sql:/opt/sql/document-schema.sql:ro
+    networks: [data, storage-zone, management]
+    depends_on:
+      postgres: { condition: service_healthy }
+      garage: { condition: service_healthy }
+      garage-docs: { condition: service_healthy }
+      openbao: { condition: service_healthy }
+
+  # Migrations as the schema owner, then the least-privilege grants (SEC-14), then synthetic seed data.
+  migrate:
+    build: { context: ./backend, target: dev }
+    image: fenak/api-dev:local
+    user: "1000:1000"
+    command: ["sh", "-c", "npx prisma migrate deploy && node scripts/apply-grants.mjs && npx tsx prisma/seed.ts"]
+    environment:
+      DATABASE_URL: postgresql://fenak:${POSTGRES_PASSWORD}@postgres:5432/fenak?sslmode=require&sslaccept=strict&sslcert=/certs/ca.crt
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEMO_ADMIN_TOTP_SECRET: ${DEMO_ADMIN_TOTP_SECRET}
+      DEMO_SUPER_ADMIN_TOTP_SECRET: ${DEMO_SUPER_ADMIN_TOTP_SECRET}
+    volumes:
+      - certs:/certs:ro
+      - ./infra/postgres/app-grants.sql:/opt/sql/app-grants.sql:ro
+    networks: [data]
+    depends_on:
+      bootstrap: { condition: service_completed_successfully }
+
+  # ---------------------------------------------------------------- tests (profile "test": `npm test`)
+  test-backend:
+    profiles: [test]
+    image: fenak/api-dev:local
+    user: "1000:1000"
+    command: ["sh", "-c", "npx prisma migrate deploy && node scripts/apply-grants.mjs && npm run typecheck && npm test -- --ci"]
+    environment:
+      DATABASE_URL: postgresql://fenak:${POSTGRES_PASSWORD}@postgres:5432/fenak_test?sslmode=require&sslaccept=strict&sslcert=/certs/ca.crt
+      APP_DATABASE_URL: postgresql://fenak_app:${APP_DB_PASSWORD}@postgres:5432/fenak_test?sslmode=require&sslaccept=strict&sslcert=/certs/ca.crt
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
+      S3_ENDPOINT: http://garage:3900
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      CLAMD_HOST: clamav
+      DOCUMENT_SERVICE_URL: https://document-service:8443
+      CERT_DIR: /certs
+    volumes:
+      - certs:/certs:ro
+      - ./infra/postgres/app-grants.sql:/opt/sql/app-grants.sql:ro
+    networks: [app, data]
+
+  test-document-service:
+    profiles: [test]
+    build: { context: ./document-service, target: dev }
+    image: fenak/document-service-dev:local
+    user: "1000:1000"
+    command: ["sh", "-c", "npm run typecheck && npm test -- --ci"]
+    environment:
+      CERT_DIR: /certs
+      DOCS_DATABASE_URL: postgresql://fenak_docs:${DOCS_DB_PASSWORD}@postgres:5432/fenak_docs_test?sslmode=verify-full&sslrootcert=/certs/ca.crt
+      DOCS_ADMIN_DATABASE_URL: postgresql://fenak:${POSTGRES_PASSWORD}@postgres:5432/fenak_docs_test?sslmode=verify-full&sslrootcert=/certs/ca.crt
+      S3_ENDPOINT: http://garage:3900
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      CLAMD_HOST: clamav
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /secrets/openbao-token
+      AI_WORKER_URL: http://ai-worker:8000
+      AI_WORKER_TOKEN: ${AI_WORKER_TOKEN}
+    volumes:
+      - certs:/certs:ro
+      - dev-secrets:/secrets:ro
+    networks: [app, data, management]
+
+  test-ai-worker:
+    profiles: [test]
+    image: fenak/ai-worker:local
+    user: "10001:10001"
+    command: ["python", "-m", "unittest", "-v"]
+    network_mode: none
+
+  # End-to-end smoke test of the five demo flows, through NGINX only (profile "smoke": `npm run smoke`).
+  smoke:
+    profiles: [smoke]
+    image: fenak/api-dev:local
+    user: "1000:1000"
+    command: ["npx", "tsx", "scripts/smoke.ts"]
+    environment:
+      BASE_URL: http://nginx:8080
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      DEMO_ADMIN_TOTP_SECRET: ${DEMO_ADMIN_TOTP_SECRET}
+      DEMO_SUPER_ADMIN_TOTP_SECRET: ${DEMO_SUPER_ADMIN_TOTP_SECRET}
+      OTP_PROVIDER: ${OTP_PROVIDER:-dev}
+      FIREBASE_WEB_API_KEY: ${FIREBASE_WEB_API_KEY:-}
+    networks: [edge]
+
+networks:
+  edge: {}
+  app: { internal: true }
+  data: { internal: true }
+  storage-zone: { internal: true }
+  management: { internal: true }
+  updates: {}
+
+volumes:
+  pgdata:
+  garage:
+  garage-docs:
+  clamav:
+  openbao:
+  certs:
+  dev-secrets:

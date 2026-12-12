@@ -3,37 +3,72 @@
 Statuses: **Not Started** · **In Progress** · **Implemented** (code exists, not fully verified) · **Tested** (behaviour verified by executed tests listed below) · **Blocked**.
 A feature is complete only when it is **Tested**. Test IDs are the original IDs from `docs/spec/Test_scenarios.md`.
 
-Last updated: 2026-12-11. Traceability now also covers the Decisions Register IDs (RC, SD, TD, GAP, OQ) in `docs/spec/Decisions_Register.pdf`. Later on 2026-12-11: open items 2 and 6 closed, S3 backend tested, S3A document service tested (see the change records at the end).
+Last updated: 2026-12-12 (team decisions, local Docker stack, Proof-of-Concept flows, re-plan – see "Re-plan of 2026-12-12" and the change record at the end). Earlier: 2026-12-11 (S3, S3A).
 
 ## Open items (blocking or pending) – check this list first
 
 | # | Item | Needed for | Owner | Status |
 |---|---|---|---|---|
-| 1 | CI status, checked 2026-12-11 through the public GitHub API. `9d2f343`: no CI run recorded. `3406050` (S2) and the two docs commits after it: the backend job hung at `npm test` (Jest never exited: the Redis-handle defect fixed in S3) and will be cancelled by GitHub's 6-hour limit. `21beb11` (S3): **passed**. `ed06468` (S3A, full compose stack incl. ClamAV, OpenBao and the document service): **passed** in about 2.5 minutes | Definition of Done, SEC-30 | – | Done |
-| 2 | Android SDK for Flutter: **installed 2026-12-11** (command-line SDK: platform-tools 37.0.3, Android 36 platform, build-tools 36.1.0; Microsoft OpenJDK 17; `flutter doctor` Android toolchain passes). No emulator: the app is tested on a real Android phone over USB (USB debugging on); phone connected | S2 app screens (G-01 – G-06), all mobile sprints | Developer machine | Done |
-| 3 | Replace the placeholder EGP price ranges of the 10 service types with the team's market research (`backend/prisma/seed.ts`, then `npm run db:seed`) | C-02 / C-04 estimates (RC-10, RC-14) | Team | Open |
-| 4 | Create the Firebase project (phone auth with test numbers, Google and Apple sign-in, FCM); so far only locally signed test tokens were verified | Real sign-in, push notifications | Team | Open |
-| 5 | Apple Developer account for Sign in with Apple on iOS | RC-01 on iOS | Team | Open |
-| 6 | Docker Compose could not read the "%" in the local folder name `Baselines%.mdFiles`: folder renamed to `Baselines_mdFiles` (2026-12-11); the stdin workaround was removed from `README.md` | Local development | Developer machine | Done |
-| 7 | Confirm the Proposed items in `docs/DECISIONS.md` (IMP-01, 02, 08, 10, 11, 13 – 18) | Decision log | Team / supervisor | Open |
-| 8 | Supervisor approval of the register, legal checks L-01 – L-17, rules of engagement, synthetic dataset register (SEC-67) | S1A, S1B, S3A, any real user | Team / supervisor | Open |
-| 9 | Review the proposed S3 values: vehicle make/model list, photo limits, minimum vehicle year, link lifetime (`docs/DECISIONS.md` IMP-19 – IMP-23) | S3 sign-off | Team | Open |
-| 10 | Local Docker data moved: the Compose project is now `fenak-dev` (volume `fenak-dev_pgdata`, migrated and seeded on 2026-12-11). The old workaround project `fenak` (stopped containers `fenak-postgres-1`, `fenak-redis-1`, volume `fenak_pgdata`) still exists and can be removed once nothing in it is needed | Local development | Developer machine | Open |
-| 11 | Review the proposed S3A choices (`docs/DECISIONS.md` IMP-24 – IMP-29): document service runtime and contract, dimension limits, document database, sticky integrity failure, local OpenBao, MVP alert rules | S3A sign-off | Team | Open |
-| 12 | Lab parts of S3A: Storage-zone firewall rules and their alerts (TC-DOC-013, TC-NET-004, TC-SIEM-002), Wazuh rules for the document events, ClamAV signature mirror (TD-20), step-ca certificates instead of the dev CA, backup and restore tooling (GAP-39) | S3A lab completion | Team (needs S1A) | Open |
+| 1 | CI on the new stack (Node 24, `npm run up` / `npm test` / `npm run smoke` in GitHub Actions) has not run yet: it runs on the next push | Definition of Done, SEC-30 | – | Open |
+| 2 | Android SDK for Flutter installed 2026-12-11; real phone over USB | Mobile sprints | Developer machine | Done |
+| 3 | Replace the placeholder EGP price ranges of the 10 service types (`backend/prisma/seed.ts`) | C-02 / C-04 estimates (RC-10, RC-14) | **Shaimaa** | Open (placeholders until then) |
+| 4 | Firebase project: phone auth with **test numbers**, SMS region **Egypt only**, Google sign-in, **App Check**, **budget alert**, FCM. For the demo: project ID, Web API key and two test numbers with their codes into `.env` (see `docs/DEMO.md`) – **needed by 15 Dec** | Real phone OTP in the 17 Dec demo (IMP-33), IMP-18 | **Aml** | Open |
+| 5 | ~~Apple Developer account~~ – not needed: Android only, no Sign in with Apple (IMP-34). The team updates US-054 and FR-AUTH-08 in the SRS / register PDF to "Google only" | Register consistency | Team | Open (PDF edit) |
+| 6 | Docker Compose and the "%" folder name | Local development | – | Done |
+| 7 | Proposed items in `docs/DECISIONS.md`: all confirmed on 2026-12-12 except IMP-19 | Decision log | Team | Done |
+| 8 | Supervisor approval of the register (final, 11 Dec 2026), legal checks L-01 – L-22, rules of engagement (SEC-68) signed. Restrictive defaults stay until the written legal answers are shared | S1A, S1B, any real user | Team | Done |
+| 9 | Review the expanded vehicle list `docs/proposals/vehicle-catalogue-IMP-19.md` (not merged yet) | IMP-19 | Team | Open |
+| 10 | Old local Docker data: projects `fenak` (volume `fenak_pgdata`, 11 Dec) and `fenak-dev` (containers and volumes) are replaced by the new project `fenak-local`. Remove them when nothing in them is needed (`docker compose -p fenak-dev down -v`, `docker volume rm fenak_pgdata …`) | Local development | Developer machine | Open |
+| 11 | S3A choices IMP-24 – IMP-29 | S3A sign-off | Team | Done (confirmed, additions built) |
+| 12 | Lab parts of S3A: Storage-zone firewall rules and alerts (TC-DOC-013, TC-NET-004, TC-SIEM-002), Wazuh rules, ClamAV signature mirror (TD-20), step-ca, backup tooling (GAP-39) | S3A lab completion | Team | Open (after S1A, Jan 2027) |
+| 13 | Test-data register (SEC-67): add the synthetic images used by the AI worker tests and the demo seed (`ai-worker/tests`, `backend/prisma/seed.ts`, `backend/scripts/smoke.ts`) | SEC-67 | **Sara** | Open |
+| 14 | Dependency advisories accepted (IMP-14) – review by **2027-01-31** | SEC-30 | **Rana** | Open |
+| 15 | Lab host (Proxmox) ready by **2027-01-10**; S1A complete by **2027-01-31**. Key custodians: Rana and Shaimaa (IMP-28) | S1A | Whole team | Open |
 
 ## Sprint status
 
 | Order | Sprint | Status | Notes |
 |---|---|---|---|
-| 1 | S0 Decision closure & foundations | In Progress | Repository, ERD (17 entities, `backend/prisma/schema.prisma`), migrations, CI, PR security checklist, env example, decision log done. Supervisor approvals, Figma, rules of engagement and dataset register are team activities. |
-| 2 | S1 Matching PoC | **Tested** | WeightedScore + NearestFirst strategies, registry, simulated dataset, tuning report script. Tuning report not yet reviewed by the supervisor. |
-| 2 | S1A Network & monitoring lab | Not Started | Needs the Proxmox lab host (decision 7). Lab configuration files (NGINX, compose profiles) will be added to `infra/`. |
-| 2 | S1B AI PoC | Not Started | Python AI worker; synthetic dataset register required first (SEC-67). |
-| 3 | S2 Authentication, roles, consent, shell | In Progress | **Backend Tested, aligned with the Decisions Register** (social sign-in, password reset, phone change, admin cookies + CSRF, SD-06 limits, minimum app version). Flutter shell (G-01 – G-05) and React admin login (A-01) not started. SIEM shipping is pino structured security events (MVP decision); Wazuh in the final product. |
-| 4 | S3 Profiles, vehicles, file storage | In Progress | **Backend Tested** (2026-12-11): profile edit, privacy section, photo pipeline (size → magic bytes → ClamAV → decode limits → re-encode without metadata), S3-API storage adapter (Garage locally), short-lived user-bound photo links, per-category read access, vehicles (up to 5, fixed make/model list, open-request lock, soft delete). Flutter screens C-15, C-16, C-17, M-10 and the vehicle-gate redirects (task 5) wait for the S2 app shell. Proposed values in IMP-19 – IMP-23. |
-| 5 | S3A Secure document intake & encrypted storage | In Progress | **Document service Tested** (2026-12-11): separate service behind mutual TLS; pipeline size → type → header dimensions → ClamAV → SHA-256 → encrypt (AES-256-GCM, keys wrapped by OpenBao) → isolated store; append-only hash store and access log; integrity check on every open with blocking and alert (SD-24); MVP alert rules; Storage zone as an isolated Docker network (verified). Written procedures in `docs/runbooks/document-security.md`. Lab parts wait for S1A (open item 12). |
-| 6+ | S4 – S13, S4A, S8A, S10A, S11, S11A, S11B | Not Started | |
+| 1 | S0 Decision closure & foundations | **Done (PoC level)** | Register approved; decisions confirmed 2026-12-12; one-command Docker stack (IMP-30), Node 24 (IMP-31), CI on the same containers. Figma is a team activity. |
+| 2 | S1 Matching PoC | **Tested** | Reused unchanged by the PoC request flows. |
+| 2 | S1A Network & monitoring lab | Not Started – **after the defense** | Host by 2027-01-10, complete by 2027-01-31. Locally the zones are Docker networks (`docs/ARCHITECTURE.md`). |
+| 2 | S1B AI PoC | **PoC Tested** | Python FastAPI + OpenCV worker (IMP-32): blur, glare, exposure on synthetic images, advisory only; called by the document service. Evaluation on a registered dataset (GAP-32) after the defense. |
+| 3 | S2 Authentication, roles, consent, shell | Backend Tested | Google only (IMP-34). Recovery codes and MFA reset added (IMP-08). App screens after the defense. |
+| 4 | S3 Profiles, vehicles, file storage | Backend Tested | |
+| 5 | S3A Secure document intake & encrypted storage | Document service Tested | + IMP-24 SAN pin, IMP-25 retake warning, IMP-27 Super-admin restore, IMP-29 hourly alert, AI step (all tested). Lab parts open (item 12). |
+| 6 | S4 Mechanic onboarding & admin verification | **PoC backend (smoke-tested)** | Uploads through M11, submit, A-03 queue, A-04 review with findings, admin document viewer, approve (checklist) / reject (reason), audit and real-time notice. Push, resubmission UI and A-02 polish later. |
+| 7 | S5 / S6 Requests, matching, booking | **PoC backend (smoke-tested)** | Routine request, ranked results (0.3/0.4/0.3, 5/10/20 km), choice, offer with 3-min time-out (BullMQ), atomic accept, decline back to the list. Scheduled requests, photos on requests, C-06 profile later. |
+| 8 | S7 Status tracking & real-time | **Started** | Socket.IO hub with authenticated per-user rooms, events through Redis (works with replicas). Status steps after Accepted, FCM, chat: after the defense. |
+| 9 | S8 Roadside emergency | **PoC backend (smoke-tested)** | 3 nearest opted-in mechanics alerted at once, 90-s rounds 5/10/20 km, first accept wins, one open emergency per customer. Emergency rate policy (OQ-26) with S8A. |
+| 10 | S11 Spare-parts marketplace | **PoC backend (smoke-tested)** | Vendor and Listing entities, seeded catalogue, list filtered by the customer's car, Verified vendors only. Vendor portal, sign-up and orders (S11A) later. |
+| – | S4A, S8A, S9, S10, S10A, S11A, S11B, S12, S13 | Not Started | See the re-plan below. |
+
+## Re-plan of 2026-12-12 (new deadlines)
+
+Milestone 6 (initial design, Proof of Concept, work division): internal deadline **17 Dec 2026**.
+Milestone 7 (draft final report for the supervisor): **24 Dec 2026**. Milestone 8 (final presentation and
+Part 1 defense): **Mon 28 Dec 2026**. Everything runs locally in Docker until the lab exists; no Internet
+deployment; attack and load tests only in the isolated lab once S1A exists.
+
+| Dates | Work | Status |
+|---|---|---|
+| 12 – 17 Dec | **Part A (demo first):** one-command Docker stack, Node 24, the five PoC flows end to end, smoke test, `docs/DEMO.md`, architecture and container/network diagrams (`docs/ARCHITECTURE.md`), SEC-14 role and SEC-48 TLS, the B2 additions | Built and tested on 12 Dec; remaining: real Firebase OTP once Aml's keys arrive, CI run, team rehearsal |
+| 15 Dec | Firebase project ID, Web API key and test numbers from Aml | Open |
+| 17 Dec | Milestone 6 package: demo, diagrams, work division | – |
+| 18 – 23 Dec | **Only fixes and documentation:** report draft (architecture, security design, test evidence from `npm test` / `npm run smoke`), defect fixes from the rehearsal, IMP-19 list merge if approved | – |
+| 24 Dec | Milestone 7: draft final report to the supervisor | – |
+| 24 – 27 Dec | Presentation, rehearsals, fixes only | – |
+| 28 Dec | Milestone 8: final presentation and Part 1 defense | – |
+| Jan 2027 | Lab host by 10 Jan; **S1A** by 31 Jan (with S3A lab parts, step-ca, Wazuh); **Express 5 migration** (IMP-10); IMP-14 review by 31 Jan | – |
+| Feb 2027 → | Remaining sprints in dependency order: mobile app and admin web screens for S2 – S4; S4A (AI evaluation), S7 (status steps, FCM, chat), S8A (load and DoS tests in the lab, login p95 for IMP-02), S9, S10, S10A (Paymob sandbox), S11 (vendor portal), S11A (Revision 4 order statuses), S11B, S12, S13 | – |
+
+**No longer fits before the defense** (moved after 28 Dec): every app screen (Flutter customer and mechanic
+apps, React admin web and vendor portal) – the demo uses API calls and the smoke test; S1A lab and every
+lab-only test (firewall, IDS, Wazuh rules, TC-NET, TC-SIEM-002, availability tests); S4A AI evaluation on a
+registered dataset (only the advisory PoC exists); S7 lifecycle after Accepted (on the way, in progress,
+completed), FCM push and chat; S8A rate-limit and DoS work; S9 ratings; S10/S10A payments (Paymob test mode
+only, not in the demo); S11 vendor sign-up/documents/portal and S11A orders; S12 admin user management and
+reports; S13 UAT; the Express 5 migration (January).
 
 ## Requirement status (implemented so far)
 
@@ -43,7 +78,7 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | FR-AUTH-03 (bcrypt + JWT login, generic error) | Tested (API) | `auth/routes.ts`, `auth/tokens.ts`, `auth/password.ts` | TC-AUTH-011, 012, TC-SEC-002 – 005 |
 | FR-AUTH-04 (role-based routing) | Tested (API hint) | `next` field in login/register responses | TC-AUTH-002, 009, 014 |
 | FR-AUTH-06 (logout) | Tested (API) | `/v1/auth/logout` | TC-AUTH-018/019 (API part), TC-SEC-026 |
-| RC-01 / SD-02 Google / Apple sign-in (customers only) + one-time phone OTP | Tested (API) | `/v1/auth/social`, `/v1/auth/phone/verify` | `register-decisions.test.ts` (7 tests) |
+| RC-01 / SD-02 Google sign-in (customers only; Apple removed, IMP-34) + one-time phone OTP | Tested (API) | `/v1/auth/social`, `/v1/auth/phone/verify` | `register-decisions.test.ts` (7 tests) |
 | RC-02 / SEC-38 password reset by phone OTP (G-06), sign-out everywhere | Tested (API) | `/v1/auth/password/reset` | `register-decisions.test.ts` (5 tests) |
 | RC-02 / GAP-31 phone number change | Tested (API) | `/v1/me/phone` | `register-decisions.test.ts` (2 tests) |
 | RC-14 service types (10, placeholder prices) | Implemented | `prisma/seed.ts` (idempotent, deactivates old codes) | Seed run twice: 10 active types |
@@ -77,7 +112,8 @@ Last updated: 2026-12-11. Traceability now also covers the Decisions Register ID
 | SD-06 limits (login 20/min/IP, registration 10/device/day, 5 OTP-token uses/phone/10 min) | Tested (API) | `shared/rate-limit.ts`, `config/business.ts` | `register-decisions.test.ts` (3 tests) |
 | RC-02 single-use, ≤ 10-min Firebase tokens | Tested (unit) | `auth/otp.ts` | replay test, social verifier tests |
 | SEC-13 strict input validation | Tested | `shared/http.ts` `parse()` | TC-AUTH-007, TC-SEC-013 |
-| SEC-14 parameterised queries | Implemented | Prisma only; least-privileged DB role still to be created | Review |
+| SEC-14 parameterised queries + least-privileged role | **Tested (local stack)** | Prisma only; API runs as `fenak_app` (no DDL, no TRUNCATE, append-only tables insert/read only; `infra/postgres/app-grants.sql`) | Verified 2026-12-12: DDL, TRUNCATE, audit DELETE and history UPDATE refused |
+| SEC-48 TLS to PostgreSQL | **Tested (local stack)** | `ssl=on` with the dev CA, `hostnossl … reject`, clients verify the server certificate | Verified 2026-12-12: API session TLS 1.3, plain-text connection refused |
 | SEC-19 log redaction | Tested | `shared/logger.ts` | TC-SEC-024 (logger unit test) |
 | SEC-20 append-only audit log | Tested | migration trigger, `shared/audit.ts` | TC-SEC-031 |
 | SEC-23 secrets not in repo, validated at start | Implemented | `config/env.ts`, `.gitignore`, `.env.example` | Review |
@@ -155,7 +191,7 @@ Note: two suites run in parallel share one Redis test database and flush each ot
 - TC-FILE-004 at the storage level: covered by the document service (only it reaches the store; mechanics never receive content). The A-04 path itself is S4.
 - TC-DOC-013, TC-NET-004, TC-SIEM-002 (firewall form), TC-SIEM-006 (log source silent) – lab (S1A). TC-DOC-015 – 016 – S4 / S4A; TC-DOC-017 – 018 – retention jobs.
 - TC-AUTH-013, 017, TC-LOC-* – Flutter app (not started). Flutter 3.50.3 and the Android SDK are installed; the app runs on a real Android phone over USB.
-- Real Firebase project (phone, Google, Apple) – verifier tested with locally signed tokens only; Apple sign-in on iOS needs an Apple Developer account.
+- Real Firebase project (phone OTP with test numbers, Google) – verifier tested with locally signed tokens only; real phone OTP waits for Aml's project keys (open item 4). Apple is not used (IMP-34).
 - TC-NET-*, TC-SIEM-*, TC-RVB-*, TC-AVL-*, TC-DOC-*, TC-AIV-* – lab and M11 sprints.
 
 ## Change record of 2026-12-11 (S3)
@@ -209,3 +245,17 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 | `docs/DECISIONS.md` | IMP-24 – IMP-29 | Choices the register does not fix |
 | `docs/PROGRESS.md`, `README.md` | S3A status, evidence and setup | Tracking |
 
+
+## Change record of 2026-12-12 (team decisions, Docker stack, PoC flows)
+
+| Area | Change | Evidence |
+|---|---|---|
+| Decisions | All J.1 items recorded as Confirmed with owners; new IMP-30 – IMP-36; team-decision table (deadlines, lab dates, register approval, legal checks, SEC-68, owners, Group 6) | `docs/DECISIONS.md` |
+| Docker (IMP-01, IMP-30) | No-Docker fallback removed (`scripts/local-postgres.ts`, `embedded-postgres`, `memory://` Redis and `ioredis-mock`). One `compose.yaml`: NGINX (only published port, 127.0.0.1), API, BullMQ worker, document service, AI worker, PostgreSQL (TLS), Redis (password), Garage, garage-docs, ClamAV, OpenBao (persistent, auto-unsealed with the dev share); networks edge / app / data / storage-zone / management / updates; non-root, read-only where possible, health checks, pinned versions, named volumes; one-shot `prepare` / `bootstrap` / `migrate`; `.env` generated from `.env.example`; root scripts `up`, `down`, `reset`, `test`, `smoke`, `logs`, `demo:totp` | `npm run up` from empty volumes: all 11 services healthy |
+| Node 24 (IMP-31) | Dockerfiles `node:24.24.0-alpine`, `.nvmrc`, `engines`, CI, `@types/node` 24 | images built |
+| Apple removed (IMP-34) | `AuthProvider` enum without APPLE (migration refuses if any APPLE account exists), verifier, messages and tests; Apple tokens are refused | tests + smoke |
+| PoC flows (IMP-35) | Mechanic documents and verification, admin queue/review/viewer/decision, routine requests + matching + offers, emergency rounds (BullMQ) + Socket.IO hub, parts listing (Vendor, Listing), service-types endpoint, synthetic demo seed | `npm run smoke`: 47/47 checks passed |
+| B2 additions | IMP-24 SAN pin, IMP-25 retake warning, IMP-27 Super-admin restore + audit + re-upload notice, IMP-29 hourly alert, IMP-08 recovery codes + MFA reset, IMP-15 malformed/duplicate cookies (duplicates now fail closed) | document-service and backend tests |
+| AI worker (IMP-32) | `ai-worker/` FastAPI + OpenCV, synthetic test images | 5/5 unittest |
+| Tests in the stack | `npm test` on 2026-12-12: **API 143/143** (8 suites, incl. 6 new IMP-08 / IMP-15 tests), **document service 37/37** (incl. IMP-24/25/27/29 and AI tests), **AI worker 5/5**. One flaky test fixed (fixed-window rate limit crossing a minute boundary). `npm run smoke`: **47/47** | `npm test`, `npm run smoke` |
+| Docs | `README.md` "Run locally", `docs/DEMO.md`, `docs/ARCHITECTURE.md`, IMP-19 proposal, TD-02 = Garage in every doc (IMP-23) | – |

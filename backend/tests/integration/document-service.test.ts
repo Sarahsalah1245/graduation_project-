@@ -10,7 +10,7 @@ import { AppError } from '../../src/shared/errors';
 import { jpeg } from '../helpers/images';
 
 const client = createDocumentClient()!;
-const certs = `${__dirname}/../../../infra/dev-certs/out`;
+const certs = process.env.CERT_DIR ?? "/certs";
 const code = (p: Promise<unknown>) => p.then(() => 'OK', (e) => (e instanceof AppError ? e.code : (e as Error).message));
 
 const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';

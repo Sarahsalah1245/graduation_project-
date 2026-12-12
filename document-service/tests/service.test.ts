@@ -65,6 +65,12 @@ describe('mTLS: only the API may call the service (PRO-14, task 1)', () => {
     await expect(call(svc.port, 'GET', '/health', { identity: 'rogue' })).rejects.toThrow();
   });
 
+  test('IMP-24: our CA and the name "fenak-api" but no matching SAN: refused', async () => {
+    const r = await call(svc.port, 'GET', '/health', { identity: 'nosan' });
+    expect(r.status).toBe(403);
+    expect(r.json().error.code).toBe('CLIENT_NOT_ALLOWED');
+  });
+
   test('a certificate of the same CA that is not the API: 403 and a high-priority event', async () => {
     const r = await call(svc.port, 'GET', '/health', { identity: 'other' });
     expect(r.status).toBe(403);
@@ -84,7 +90,8 @@ describe('intake pipeline (ITR-DOC-01 – 04, PRO-15)', () => {
     expect(sha256).toBe(createHash('sha256').update(file).digest('hex')); // TC-DOC-008
 
     const stored = infos.find((i) => i.event === 'document_stored' && i.documentId === id)!;
-    expect(stored.steps).toEqual(['size', 'type', 'dimensions', 'clamav', 'sha256', 'ai:not_in_s3a', 'encrypt', 'store', 'hash_record']);
+    expect(stored.steps).toEqual(['size', 'type', 'dimensions', 'clamav', 'sha256', expect.stringMatching(/^ai:(ok|warning)$/), 'encrypt', 'store', 'hash_record']);
+    expect(r.json().aiFindings).toMatchObject({ advisory: true, status: expect.stringMatching(/^(ok|warning)$/) }); // IMP-32
 
     const hashRow = (await admin.query('SELECT sha256, recorded_at FROM document_hashes WHERE document_id = $1', [id])).rows[0];
     expect(hashRow.sha256).toBe(sha256);
@@ -327,5 +334,75 @@ describe('alert rules (ITR-DOC-06)', () => {
     expect(all).not.toMatch(/\/9j\//); // base64 of a JPEG start (FF D8 FF)
     expect(all).not.toMatch(/JVBERi0/); // base64 of "%PDF-"
     expect(all).not.toContain('EICAR-STANDARD');
+  });
+});
+
+describe('2026-12-12 additions (IMP-25, IMP-27, IMP-29, IMP-32)', () => {
+  test('IMP-25: an ID photo below 1,000 px is accepted with a retake warning; 1,000 px and above has none', async () => {
+    const m = randomUUID();
+    const low = await upload(svc.port, m, 'ID_FRONT', await idImage(1000, 640, 7));
+    expect(low.status).toBe(201);
+    expect(low.json().warnings).toEqual(['retake_clearer_photo']);
+    const ok = await upload(svc.port, m, 'ID_BACK', await idImage(1600, 1000, 8));
+    expect(ok.json().warnings).toEqual([]);
+    const licence = await upload(svc.port, m, 'DRIVING_LICENCE', await idImage(1000, 640, 9));
+    expect(licence.json().warnings).toEqual([]); // the warning is for ID front/back only
+  });
+
+  test('IMP-32: AI findings are advisory and the upload continues when the AI worker is down', async () => {
+    const down = await start({ ai: { imageQuality: async () => ({ status: 'unavailable', advisory: true }) } });
+    try {
+      const r = await upload(down.port, randomUUID(), 'SELFIE', await idImage(1200, 1200, 3));
+      expect(r.status).toBe(201);
+      expect(r.json().aiFindings).toEqual({ status: 'unavailable', advisory: true });
+    } finally {
+      await down.close();
+      await (down.deps.repo.pool as Pool).end();
+    }
+  });
+
+  test('IMP-27: restore is Super-admin only; without a backup the result is "no_backup"; with one it unblocks', async () => {
+    const m = randomUUID();
+    const r = await upload(svc.port, m, 'ID_FRONT', await idImage(1280, 800, 11));
+    const { id } = r.json();
+    const row = await rowOf(id);
+    const good = (await svc.deps.storage.get(row.object_key))!;
+    const bad = Buffer.from(good);
+    bad[100] = bad[100]! ^ 0xff;
+    await svc.deps.storage.put(row.object_key, bad, 'application/octet-stream');
+    expect((await openDoc(svc.port, id, randomUUID())).status).toBe(409);
+
+    const superAdmin = { ...actor(randomUUID(), 'admin'), 'x-actor-level': 'super_admin' };
+    const verifier = await call(svc.port, 'POST', `/v1/documents/${id}/restore`, { headers: { ...actor(randomUUID(), 'admin'), 'x-actor-level': 'verifier' } });
+    expect(verifier.status).toBe(403);
+
+    const none = await call(svc.port, 'POST', `/v1/documents/${id}/restore`, { headers: superAdmin });
+    expect(none.json()).toEqual({ id, result: 'no_backup' });
+    expect((await rowOf(id)).status).toBe('integrity_failed');
+
+    await svc.deps.storage.put(`backup/${row.object_key}`, good, 'application/octet-stream');
+    const done = await call(svc.port, 'POST', `/v1/documents/${id}/restore`, { headers: superAdmin });
+    expect(done.json()).toEqual({ id, result: 'restored' });
+    expect((await rowOf(id)).status).toBe('active');
+    expect((await openDoc(svc.port, id, randomUUID())).status).toBe(200);
+    const log = (await admin.query("SELECT outcome FROM access_log WHERE document_id = $1 AND action = 'restore' ORDER BY id", [id])).rows;
+    expect(log.map((l) => l.outcome)).toEqual(['refused', 'ok']);
+    await svc.deps.storage.delete(`backup/${row.object_key}`);
+  });
+
+  test('IMP-29: 150 documents opened by one admin within an hour raise exactly one alert', async () => {
+    const adminId = randomUUID();
+    // Seed 149 earlier opens in the access log, then open once more through the service.
+    await admin.query(
+      `INSERT INTO access_log (action, outcome, actor_id, actor_role, at) SELECT 'open', 'ok', $1, 'admin', now() - interval '30 minutes' FROM generate_series(1, 149)`,
+      [adminId],
+    );
+    const { id } = (await upload(svc.port, randomUUID(), 'SELFIE', await idImage(900, 900, 12))).json();
+    const before = ev('hourly_document_volume').length;
+    expect((await openDoc(svc.port, id, adminId)).status).toBe(200);
+    expect(ev('hourly_document_volume').length).toBe(before + 1);
+    expect(ev('hourly_document_volume').at(-1)).toMatchObject({ actorId: adminId, count: 150, priority: 'high' });
+    expect((await openDoc(svc.port, id, adminId)).status).toBe(200); // the 151st does not repeat it
+    expect(ev('hourly_document_volume').length).toBe(before + 1);
   });
 });

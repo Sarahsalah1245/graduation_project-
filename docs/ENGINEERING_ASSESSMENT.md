@@ -19,7 +19,7 @@ were the only inputs. Everything in this repository was created from S0 onward.
 - Flutter app (customer + mechanic interfaces), React + TypeScript admin panel (VPN + MFA) and vendor portal (public edge).
 - Node.js + Express + TypeScript modular monolith, Prisma, PostgreSQL, Redis (Socket.IO adapter, limits,
   revocation, BullMQ), Socket.IO.
-- M11 split: document service (ClamAV, SHA-256, AES-256-GCM, streaming, access log, MinIO, OpenBao keys) and a
+- M11 split: document service (ClamAV, SHA-256, AES-256-GCM, streaming, access log, Garage, OpenBao keys) and a
   separate Python AI worker (advisory only).
 - NGINX edge (limit_req, limit_conn, least_conn, 3 replicas in Lab A), step-ca, Wazuh, Prometheus/Grafana.
 - Paymob adapter (sandbox only) behind a `PaymentProvider` interface; Kashier fallback.

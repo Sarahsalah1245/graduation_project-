@@ -44,16 +44,19 @@ describe('Firebase phone token verification (RC-01, decision 6)', () => {
   });
 });
 
-describe('Firebase Google / Apple sign-in verification (RC-01, TD-12)', () => {
+describe('Firebase Google sign-in verification (RC-01, TD-12; Google only – IMP-34)', () => {
   const social = (provider: string, over: Record<string, unknown> = {}) =>
     firebaseToken({ phone_number: undefined, firebase: { sign_in_provider: provider }, ...over });
-  test('Google and Apple tokens return uid, provider and a verified email only', async () => {
+  test('Google tokens return uid, provider and a verified email only', async () => {
     await expect(verifier.verifySocial(social('google.com', { email: 'Omar@Example.com', email_verified: true }))).resolves.toEqual({
       uid: 'uid-1', provider: 'google.com', email: 'omar@example.com',
     });
-    await expect(verifier.verifySocial(social('apple.com', { email: 'x@privaterelay.appleid.com', email_verified: false }))).resolves.toEqual({
-      uid: 'uid-1', provider: 'apple.com', email: null,
+    await expect(verifier.verifySocial(social('google.com', { email: 'x@example.com', email_verified: false, nonce: 'n2' }))).resolves.toEqual({
+      uid: 'uid-1', provider: 'google.com', email: null,
     });
+  });
+  test('an Apple token is refused (Android only, IMP-34)', async () => {
+    await expect(verifier.verifySocial(social('apple.com', { nonce: 'n3' }))).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
   });
   test('a phone sign-in token, a password sign-in token or a stale token is not a social sign-in', async () => {
     for (const t of [social('phone'), social('password'), social('google.com', { auth_time: Math.floor(Date.now() / 1000) - 3600 })]) {

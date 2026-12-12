@@ -26,7 +26,7 @@ const profile = (over: Record<string, unknown> = {}) => ({
 });
 const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
 
-describe('Google / Apple sign-in for customers (RC-01, SD-02)', () => {
+describe('Google sign-in for customers (RC-01, SD-02; Google only – IMP-34)', () => {
   test('first sign-in asks for registration; with profile + consent the customer is created and must verify a phone once', async () => {
     const id = uid();
     const first = await api().post('/v1/auth/social').send({ idToken: `dev-google:${id}:Mona@Example.com` });
@@ -64,10 +64,10 @@ describe('Google / Apple sign-in for customers (RC-01, SD-02)', () => {
     expect(later.body.next).toBe('C-01');
   });
 
-  test('Apple sign-in works the same way', async () => {
+  test('Sign in with Apple is not offered (Android only, IMP-34)', async () => {
     const r = await api().post('/v1/auth/social').send({ idToken: `dev-apple:${uid()}`, profile: profile({ language: 'en' }) });
-    expect(r.status).toBe(201);
-    expect(r.body.user.role).toBe('customer');
+    expect(r.status).toBe(401);
+    expect(r.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
   test('consent and 18+ are required for a social account too (RC-15, OQ-08)', async () => {
@@ -96,7 +96,7 @@ describe('Google / Apple sign-in for customers (RC-01, SD-02)', () => {
 
   test('an email already used by another account is not copied (email optional, unique)', async () => {
     const a = await api().post('/v1/auth/social').send({ idToken: `dev-google:${uid()}:same@example.com`, profile: profile() });
-    const b = await api().post('/v1/auth/social').send({ idToken: `dev-apple:${uid()}:same@example.com`, profile: profile() });
+    const b = await api().post('/v1/auth/social').send({ idToken: `dev-google:${uid()}:same@example.com`, profile: profile() });
     expect(a.status).toBe(201);
     expect(b.status).toBe(201);
     expect((await prisma.user.findUniqueOrThrow({ where: { id: b.body.user.id } })).email).toBeNull();
@@ -152,7 +152,7 @@ describe('Password reset by phone OTP (RC-02, SEC-38, G-06)', () => {
     expect((await api().post('/v1/auth/login').send({ phone: body.phone, password: NEW_PASSWORD })).status).toBe(200);
   });
 
-  test('Google / Apple accounts are pointed to their provider', async () => {
+  test('Google accounts are pointed to Google sign-in', async () => {
     const s = await api().post('/v1/auth/social').send({ idToken: `dev-google:${uid()}`, profile: profile() });
     const phone = uniquePhone();
     await api().post('/v1/auth/phone/verify').set(bearer(s.body.accessToken)).send({ otpToken: `dev-otp:${phone}` });
@@ -247,13 +247,16 @@ describe('Revoked-user list (SD-05)', () => {
 
 describe('SD-06 limits and GAP-29 minimum app version', () => {
   test('login: the 21st attempt in a minute from one IP is refused', async () => {
+    // Fixed one-minute windows: start early in a window so the 21 attempts (bcrypt, a few seconds) all fall in it.
+    const intoWindow = (Date.now() / 1000) % 60;
+    if (intoWindow > 30) await new Promise((r) => setTimeout(r, (60 - intoWindow) * 1000 + 200));
     const statuses: number[] = [];
     for (let i = 0; i < 21; i++) {
       statuses.push((await api().post('/v1/auth/login').send({ phone: uniquePhone(), password: 'Wrong-pass-1' })).status);
     }
     expect(statuses.slice(0, 20).every((s) => s === 401)).toBe(true);
     expect(statuses[20]).toBe(429);
-  });
+  }, 60_000);
 
   test('registration: the 11th from one device in a day is refused', async () => {
     const device = 'install-abcdef123456';

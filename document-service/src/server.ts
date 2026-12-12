@@ -6,6 +6,7 @@ import { loadConfig, type Config } from './config';
 import { LocalKeyWrapper, OpenBaoTransit } from './keys';
 import { logger } from './logger';
 import { Repo } from './repo';
+import { HttpAiChecker, noAi } from './ai';
 import { createScanner } from './scanner';
 import { createStorage } from './storage';
 
@@ -19,6 +20,7 @@ export function buildDeps(cfg: Config): Deps {
         ? new OpenBaoTransit(cfg.OPENBAO_ADDR!, cfg.openbaoToken!, cfg.OPENBAO_KEY)
         : new LocalKeyWrapper(Buffer.from(cfg.LOCAL_MASTER_KEY!, 'base64')),
     allowedClients: cfg.allowedClients,
+    ai: cfg.AI_WORKER_URL && cfg.AI_WORKER_TOKEN ? new HttpAiChecker(cfg.AI_WORKER_URL, cfg.AI_WORKER_TOKEN) : noAi,
   };
 }
 

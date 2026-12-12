@@ -7,63 +7,49 @@ The engineering specification is in [`docs/spec/`](docs/spec/):
 `Implementation.md` (architecture, sprints), `Security_issues.md` (threats, SEC controls) and
 `Test_scenarios.md` (test cases), plus the *Conflicts & Team Decisions Register* (`Decisions_Register.pdf`)
 for decided values. When they disagree, the newer one wins (register, "Source-of-truth order"). Progress and test evidence: [`docs/PROGRESS.md`](docs/PROGRESS.md).
-Implementation choices awaiting confirmation: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+Implementation and team decisions: [`docs/DECISIONS.md`](docs/DECISIONS.md). Demo script: [`docs/DEMO.md`](docs/DEMO.md). Architecture as it runs: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 Document security procedures (integrity failure, keys, backups): [`docs/runbooks/document-security.md`](docs/runbooks/document-security.md).
 
 ## Repository layout
 
 | Path | Contents | Status |
 |---|---|---|
-| `backend/` | Node.js + Express + TypeScript modular monolith (Prisma, PostgreSQL, Redis) | S1 tested, S2 and S3 backend tested |
+| `backend/` | Node.js 24 + Express + TypeScript modular monolith (Prisma, PostgreSQL, Redis, BullMQ, Socket.IO) | S1 – S3 tested; PoC flows of S4 – S8 and S11 |
 | `document-service/` | Mechanic document intake (S3A): mTLS-only Node.js + TypeScript service, ClamAV, SHA-256 hash store, AES-256-GCM with OpenBao, isolated Storage zone | S3A tested (lab parts open) |
-| `infra/` | Docker Compose for local dependencies; lab configurations follow in S1A / S8A | Started |
+| `ai-worker/` | AI photo-quality checks (Python FastAPI + OpenCV, advisory only, IMP-32) | PoC |
+| `infra/` | Local stack configuration (`compose.yaml` at the root), NGINX, PostgreSQL TLS, Garage, OpenBao, bootstrap; lab configurations follow in S1A | Running |
 | `docs/` | Specifications, progress record, decision log, assessment | – |
 | `mobile/` | Flutter app (customer + mechanic) | Not started |
 | `admin-web/`, `vendor-portal/` | React + TypeScript web apps | Not started |
 
-## Backend – local setup
+## Run locally
 
-Requirements: Node.js ≥ 20 (22 LTS recommended); PostgreSQL 16, Redis 7, Garage (S3 API) and ClamAV via Docker, **or** the no-Docker fallback.
+Docker is required (IMP-01). Everything – NGINX, the API, the BullMQ worker, the document service, the AI
+worker, PostgreSQL, Redis, Garage, ClamAV and OpenBao – starts with **one command** from the repository root.
+Requirements: Docker (Desktop or Engine, about 4 GB of RAM for the containers) and Node.js 24 (`.nvmrc`) to
+run the commands. No Internet deployment before the lab exists (S1A).
 
-```bash
-cd backend
-npm ci
-cp .env.example .env            # development values only; never commit .env
-
-# Dependencies, option A (Docker). ClamAV needs about 2 GB of RAM and a few minutes on first start.
-docker compose -f ../infra/docker-compose.dev.yml --profile clamav up -d
-(cd .. && sh infra/garage/init.sh)   # first start only: storage layout, dev key, buckets
-docker compose -f ../infra/docker-compose.dev.yml exec postgres createdb -U fenak fenak_test   # first start only
-# Dependencies, option B (no Docker): embedded PostgreSQL on the same port, in-memory Redis stand-in
-npx tsx scripts/local-postgres.ts   # keep running in its own terminal
-#   and set REDIS_URL=memory://, STORAGE_DRIVER=memory, MALWARE_SCANNER=dev in .env (development only;
-#   the tests need the real Garage and clamd)
-
-npx prisma migrate deploy        # dev database
-DATABASE_URL=postgresql://fenak:fenak_dev_only@127.0.0.1:55432/fenak_test npx prisma migrate deploy   # test database
-npm run db:seed                  # prototype service types
-npm run admin:create -- --phone 010XXXXXXXX --first Name --last Admin --level SUPER_ADMIN
-
-npm test                         # unit + integration tests (serial; uses Redis DB 1, or REDIS_URL=memory://)
-npm run dev                      # API on :3000, metrics on :9464
+```sh
+npm run up       # first run: creates .env with fresh random secrets, builds, starts, migrates, seeds synthetic data
+                 # → http://127.0.0.1:8080  (the only published port). First start: ClamAV downloads
+                 #   signatures, allow a few minutes.
+npm test         # every test suite, inside the stack: API (Jest), document service (Jest), AI worker (unittest)
+npm run smoke    # end-to-end smoke test of the five demo flows, through NGINX
+npm run logs     # follow the logs (add a service name, e.g. `npm run logs api`)
+npm run down     # stop; data is kept
+npm run reset    # stop and DELETE all local data, then start fresh
+npm run demo:totp          # current admin MFA code for the demo Verifier (`-- super` for the Super-admin)
 ```
 
-## Document service – local setup (S3A)
-
-Needs the Docker option above. From the repository root:
-
-```bash
-sh infra/dev-certs/make-certs.sh                 # dev CA + mTLS certificates (git-ignored)
-docker compose -f infra/docker-compose.dev.yml --profile clamav up -d
-sh infra/document-service/init.sh                # database role and schema, document bucket, OpenBao
-                                                 # (run again after every restart: OpenBao starts sealed)
-docker compose -f infra/docker-compose.dev.yml --profile clamav --profile docs up -d --build document-service
-
-cd document-service && npm ci && npm test        # 32 tests against real PostgreSQL, clamd, OpenBao, Garage
-```
-
-The document store (`garage-docs`) has no published port: only the document service can reach it. The API
-reaches the service at `https://localhost:53443` with its client certificate (`DOCUMENT_SERVICE_*` in `.env`).
+- **Secrets:** `.env` is git-ignored and created from `.env.example` on the first run; empty values are filled
+  with random secrets. Never commit `.env`; the images contain no secrets.
+- **Sign-in:** `OTP_PROVIDER=dev` (default) uses simulated tokens (`dev-otp:<phone>`, `dev-google:<uid>`).
+  For real Firebase phone OTP with test numbers set `OTP_PROVIDER=firebase`, `FIREBASE_PROJECT_ID`,
+  `FIREBASE_WEB_API_KEY` and `FIREBASE_TEST_NUMBERS` (Firebase owner: Aml). See [`docs/DEMO.md`](docs/DEMO.md).
+- **Data:** every seeded person, company and phone number is synthetic (SEC-67).
+- **Layout:** containers and networks are described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+  Developers who want to run a single service outside Docker can still use `npm run dev` inside `backend/`
+  or `document-service/` against the stack, but the supported way is `npm run up`.
 
 ## Rules that apply to every contribution
 

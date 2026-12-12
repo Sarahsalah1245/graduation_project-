@@ -28,6 +28,9 @@ const schema = z.object({
   OPENBAO_TOKEN_FILE: z.string().optional(),
   OPENBAO_KEY: z.string().default('fenak-documents'),
   LOCAL_MASTER_KEY: z.string().optional(), // base64, 32 bytes
+  // AI worker (IMP-32): advisory image-quality checks; optional (uploads continue without it).
+  AI_WORKER_URL: z.string().url().optional(),
+  AI_WORKER_TOKEN: z.string().optional(),
 });
 
 export type Config = z.infer<typeof schema> & { allowedClients: string[]; openbaoToken?: string };
@@ -51,7 +54,7 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
 
 /**
  * Document rules. RC-04 / v3 fixes: camera JPG for the ID images and the selfie, PDF for the experience
- * proof; at most 10 MB per file. Dimension values are not fixed by the register: IMP-25 (proposed).
+ * proof; at most 10 MB per file. Dimension values: IMP-25 (confirmed 2026-12-12).
  */
 export const limits = {
   maxBytes: 10 * 1024 * 1024,
@@ -62,10 +65,14 @@ export const limits = {
     SELFIE: ['jpeg'],
     EXPERIENCE_PROOF: ['pdf'],
   } as Record<string, readonly ('jpeg' | 'pdf')[]>,
-  minEdgePx: 600, // "minimum image resolution set in configuration" (RC-04)
+  minEdgePx: 600, // hard minimum, shorter side (RC-04, IMP-25)
+  // IMP-25: ID front/back below this (shorter side) are accepted with a "retake for a clearer photo" warning.
+  retakeWarning: { docTypes: ['ID_FRONT', 'ID_BACK'], belowPx: 1000 },
   maxEdgePx: 10_000,
   maxPixels: 40_000_000,
   // SIEM rules (ITR-DOC-06, GAP-36)
   bulkAccess: { count: 50, windowSec: 5 * 60 },
+  // IMP-29: 150 or more documents opened by one admin within 1 hour
+  hourlyAccess: { count: 150, windowSec: 60 * 60 },
   unusualHours: { fromHour: 0, toHour: 6, timeZone: 'Africa/Cairo' },
 } as const;

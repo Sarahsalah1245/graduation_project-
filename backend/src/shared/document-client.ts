@@ -15,7 +15,13 @@ export type DocType = 'ID_FRONT' | 'ID_BACK' | 'DRIVING_LICENCE' | 'SELFIE' | 'E
 export interface DocActor {
   id: string;
   role: 'mechanic' | 'admin' | 'system';
+  level?: 'verifier' | 'super_admin';
   ip?: string;
+}
+export interface AiFindings {
+  status: 'ok' | 'warning' | 'unavailable' | 'not_applicable';
+  checks?: { name: string; status: string; value: number; threshold: number; reason_en: string; reason_ar: string }[];
+  advisory: true;
 }
 export interface StoredDocument {
   id: string;
@@ -53,10 +59,16 @@ export class DocumentClient {
     this.agent = new https.Agent({ ...tls, keepAlive: true, minVersion: 'TLSv1.2' });
   }
 
-  async upload(p: { mechanicId: string; docType: DocType; fileName?: string; body: Buffer; actor: DocActor }): Promise<StoredDocument & { reason?: string }> {
+  async upload(p: { mechanicId: string; docType: DocType; fileName?: string; body: Buffer; actor: DocActor }): Promise<StoredDocument & { aiFindings: AiFindings; warnings: string[] }> {
     const q = new URLSearchParams({ mechanicId: p.mechanicId, docType: p.docType, ...(p.fileName ? { fileName: p.fileName.slice(0, 120) } : {}) });
     const r = await this.send('POST', `/v1/documents?${q}`, p.actor, p.body);
-    return JSON.parse(r.body.toString('utf8')) as StoredDocument;
+    return JSON.parse(r.body.toString('utf8')) as StoredDocument & { aiFindings: AiFindings; warnings: string[] };
+  }
+
+  /** IMP-27: Super-admin restore of a blocked document from its backup copy. */
+  async restore(id: string, actor: DocActor): Promise<{ id: string; result: 'restored' | 'no_backup' }> {
+    const r = await this.send('POST', `/v1/documents/${encodeURIComponent(id)}/restore`, actor);
+    return JSON.parse(r.body.toString('utf8')) as { id: string; result: 'restored' | 'no_backup' };
   }
 
   async open(id: string, actor: DocActor, action: 'open' | 'download' = 'open'): Promise<{ body: Buffer; contentType: string; sha256: string }> {
@@ -109,6 +121,7 @@ export class DocumentClient {
           headers: {
             'x-actor-id': actor.id,
             'x-actor-role': actor.role,
+            ...(actor.level ? { 'x-actor-level': actor.level } : {}),
             ...(actor.ip ? { 'x-client-ip': actor.ip } : {}),
             ...(body ? { 'content-type': 'application/octet-stream', 'content-length': String(body.length) } : {}),
           },

@@ -35,7 +35,7 @@ All INC, RC, IA, OQ, TD, SD, ASM, PRO and GAP items are decided in *Fenak – Co
 | 4 | Weekly 20% spot-check and four-eyes need selfies vs selfies deleted at the decision | Selfies and face data are kept **encrypted for 30 days after the decision**, then deleted automatically; face embeddings are never stored. History keeps metadata, hashes, AI findings and reasons. Legal hold: data linked to an open report or dispute is kept until it is resolved. |
 | 5 | DoS legitimate load (50 VU × 1 rps) vs 10 requests/hour/account and one open emergency | Production limits unchanged. The availability lab seeds **about 1,000 test customer accounts**; virtual users rotate them; mix ≈ 90% reads, 8% routine requests (cancelled by the script), 2% emergencies (each from a different account, closed after measurement). Attack requests dropped by the firewall or a Wazuh block are counted as blocked and reported separately from HTTP 429. |
 | 6 | Firebase SMS billing vs free-tier-only constraint | **Firebase test phone numbers** in development and testing; a small SMS budget with a hard cap and budget alert, approved by the supervisor, only for the final demo; SMS region limited to Egypt. |
-| 7 | Lab needs 36–40 GB vs 32 GB host | **Slim plan on the 32 GB Proxmox host**: LXC containers for NGINX, Redis, PostgreSQL, MinIO and OpenBao + step-ca (+ update host); Wazuh and Prometheus/Grafana in one Monitoring VM (indexer heap 2 GB, 7-day lab retention); headless Kali (1.5 GB each); AI VM 6 GB; KSM and ballooning on. Scenarios run in stages (AI VM off during network attacks; Kali and honeypot off during document tests). Peak ≈ 26 GB (≈ 28 GB with everything on; 39.5 GB as full VMs). |
+| 7 | Lab needs 36–40 GB vs 32 GB host | **Slim plan on the 32 GB Proxmox host**: LXC containers for NGINX, Redis, PostgreSQL, Garage and OpenBao + step-ca (+ update host); Wazuh and Prometheus/Grafana in one Monitoring VM (indexer heap 2 GB, 7-day lab retention); headless Kali (1.5 GB each); AI VM 6 GB; KSM and ballooning on. Scenarios run in stages (AI VM off during network attacks; Kali and honeypot off during document tests). Peak ≈ 26 GB (≈ 28 GB with everything on; 39.5 GB as full VMs). |
 | Fixes | Smaller items | Camera JPG only for ID and selfie, PDF only for the experience proof (ELA needs JPEG); keyed hash (HMAC) of the full ID number for duplicate persons, last 4 digits displayed; MVP logs to pino, Wazuh from the final product, MVP Storage zone = isolated Docker network; PRO-13 matrix adds Redis, Prometheus scraping, step-ca and OpenBao flows; foreign phone numbers are future work; personal data abroad limited to test data and consenting testers until the legal basis is confirmed. |
 
 Key values now fixed (use these instead of placeholders such as `<RADIUS>` in this plan and in `Test_scenarios.md`):
@@ -605,7 +605,7 @@ flowchart TB
   API --> PG[("PostgreSQL<br/>17 entities")]
   API -->|mTLS| DOCS["Document service (AI / Verification zone)<br/>ClamAV, SHA-256, AES-256-GCM, streaming, access log"]
   DOCS -->|jobs| AIW["AI worker<br/>OCR, ID rules, HMAC + pHash, quality,<br/>face match, ELA + Random Forest"]
-  DOCS --> STORE[("Storage zone: MinIO<br/>encrypted documents and selfies")]
+  DOCS --> STORE[("Storage zone: Garage<br/>encrypted documents and selfies")]
   DOCS --> KMS["OpenBao (Management)<br/>document keys"]
   API --> GEN[("General file storage<br/>profile and request photos")]
   API --> FB["Firebase Auth + FCM"]
@@ -876,7 +876,7 @@ sequenceDiagram
 
 ### 3.10 Local testing architecture [IT] (view C)
 
-> **[v3] Lab sizing decided (decision 7).** One 32 GB Proxmox host. LXC containers: NGINX 0.5 GB, API 1.5 GB, Redis 0.25 GB, PostgreSQL 1 GB, document service + ClamAV 2 GB, MinIO 0.5 GB, OpenBao + step-ca + update host 1 GB. VMs: OPNsense + Suricata 3 GB, AI worker 6 GB, Monitoring (Wazuh with 2 GB indexer heap + Prometheus/Grafana) 6.5 GB, two headless Kali 1.5 GB each, optional honeypot 0.5 GB; Proxmox 2 GB. Peak ≈ 22–26 GB when scenarios run in stages. The availability lab (Lab A) runs in Docker Compose on a laptop with the seeded test-account pool (decision 5).
+> **[v3] Lab sizing decided (decision 7).** One 32 GB Proxmox host. LXC containers: NGINX 0.5 GB, API 1.5 GB, Redis 0.25 GB, PostgreSQL 1 GB, document service + ClamAV 2 GB, Garage 0.5 GB, OpenBao + step-ca + update host 1 GB. VMs: OPNsense + Suricata 3 GB, AI worker 6 GB, Monitoring (Wazuh with 2 GB indexer heap + Prometheus/Grafana) 6.5 GB, two headless Kali 1.5 GB each, optional honeypot 0.5 GB; Proxmox 2 GB. Peak ≈ 22–26 GB when scenarios run in stages. The availability lab (Lab A) runs in Docker Compose on a laptop with the seeded test-account pool (decision 5).
 
 Two lab environments are described by IT. They may run on the same physical machine, but they serve different experiments and must be documented separately.
 
@@ -1211,6 +1211,13 @@ Each module below lists purpose, responsibilities, roles, features and sub-featu
 7. **[IT] Stable sprint IDs.** Existing sprint IDs S0 – S13 are kept so that every v1 reference stays valid. Inserted sprints carry a letter suffix (S1A runs after or in parallel with S1, S3A after S3, and so on). The **Order** column in 5.2 is the execution sequence.
 
 ### 5.2 Sprint overview
+
+> **[2026-12-12] Re-plan to the new deadlines.** Milestone 6 (PoC) 17 Dec 2026, Milestone 7 (draft report)
+> 24 Dec, Milestone 8 (defense) 28 Dec; lab host by 2027-01-10 and S1A by 2027-01-31. The PoC backend of S4,
+> S5/S6, S8 and S11 runs in the local Docker stack first; S1A and every lab-dependent task move after the
+> defense. The dated plan and the list of what no longer fits before the defense are in `docs/PROGRESS.md`
+> ("Re-plan of 2026-12-12"); decisions in `docs/DECISIONS.md` (IMP-30 – IMP-36). The order and content of the
+> sprints below are unchanged.
 
 | Order | Sprint | Name | Main features / components | Priority | Milestone alignment | Key blockers (must be answered first) |
 |---|---|---|---|---|---|---|

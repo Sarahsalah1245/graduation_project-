@@ -9,62 +9,34 @@ permissions:
   contents: read
 
 jobs:
-  # One job, one stack: the same infra/docker-compose.dev.yml and init scripts that developers use
-  # (PostgreSQL, Redis, Garage, ClamAV, the isolated document store, OpenBao and the document service).
-  # Test settings come from backend/tests/setup-env.ts and document-service/tests/setup-env.ts.
+  # The same compose.yaml, images and commands that developers use (IMP-30), on Node 24 (IMP-31):
+  # `npm run up` builds and starts the whole stack (fresh random secrets in a throw-away .env),
+  # `npm test` runs every suite inside the stack, `npm run smoke` runs the five demo flows through NGINX.
   test:
     runs-on: ubuntu-latest
-    env:
-      COMPOSE: docker compose -f infra/docker-compose.dev.yml --profile clamav --profile docs
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            backend/package-lock.json
-            document-service/package-lock.json
+          node-version: 24
 
-      - name: Start dependencies
-        run: |
-          sh infra/dev-certs/make-certs.sh
-          $COMPOSE up -d --wait postgres
-          $COMPOSE up -d redis garage clamav garage-docs openbao
-          sleep 5
-          sh infra/garage/init.sh
-          sh infra/document-service/init.sh
-          $COMPOSE exec -T postgres createdb -U fenak fenak_test
-      - name: Wait for clamd (signature download on first start)
-        run: |
-          for i in $(seq 1 60); do
-            if printf 'zPING\0' | nc -w 3 127.0.0.1 53310 | grep -q PONG; then echo "clamd ready"; exit 0; fi
-            sleep 10
-          done
-          echo "clamd did not start"; exit 1
-      - name: Start the document service (needs the OpenBao token from the init script)
-        run: $COMPOSE up -d --build document-service
+      - name: Start the stack
+        run: npm run up
+      - name: Tests (API, document service, AI worker)
+        run: npm test
+      - name: Smoke test (five demo flows)
+        run: npm run smoke
 
-      - name: Backend
-        working-directory: backend
-        env:
-          DATABASE_URL: postgresql://fenak:fenak_dev_only@127.0.0.1:55432/fenak_test
-        run: |
-          npm ci
-          npx prisma migrate deploy
-          npm run typecheck
-          npm test -- --ci
-      - name: Document service
-        working-directory: document-service
-        run: |
-          npm ci
-          npm run typecheck
-          npm test -- --ci
       # SEC-30 / TC-SEC-035: fail on known High/Critical vulnerabilities in production dependencies
       - name: Dependency gate
         run: |
           (cd backend && npm audit --omit=dev --json | node scripts/audit-check.js)
           (cd document-service && npm audit --omit=dev --json | node ../backend/scripts/audit-check.js)
+
       - name: Service logs on failure
         if: failure()
-        run: $COMPOSE logs --tail 100 document-service openbao
+        run: docker compose logs --tail 150 api worker document-service ai-worker bootstrap migrate
+      - name: Stop
+        if: always()
+        run: docker compose --profile test --profile smoke down --volumes

@@ -1,0 +1,17 @@
+{
+  "name": "fenak",
+  "private": true,
+  "description": "Fenak – on-demand car repair (Cairo/Giza). Local stack commands; see README \"Run locally\".",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "up": "node scripts/stack.mjs up",
+    "down": "node scripts/stack.mjs down",
+    "reset": "node scripts/stack.mjs reset",
+    "test": "node scripts/stack.mjs test",
+    "smoke": "node scripts/stack.mjs smoke",
+    "logs": "node scripts/stack.mjs logs",
+    "demo:totp": "node scripts/stack.mjs demo:totp"
+  }
+}

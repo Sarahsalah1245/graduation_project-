@@ -17,11 +17,17 @@ import { vehiclesRouter } from './modules/vehicles/routes';
 import { filesRouter } from './modules/files/routes';
 import { createStorage, type StorageAdapter } from './shared/storage';
 import { createScanner, type MalwareScanner } from './shared/scanner';
+import { createDocumentClient, type DocumentClient } from './shared/document-client';
+import { mechanicRouter } from './modules/mechanic/routes';
+import { jobsRouter, requestsRouter } from './modules/requests/routes';
+import { partsRouter } from './modules/parts/routes';
+import { serviceTypesRouter } from './modules/requests/service-types';
 
 export interface AppDeps {
   otp?: OtpVerifier;
   storage?: StorageAdapter;
   scanner?: MalwareScanner;
+  docs?: DocumentClient | null;
 }
 
 export function createApp(deps: AppDeps = {}): Express {
@@ -78,9 +84,15 @@ export function createApp(deps: AppDeps = {}): Express {
   app.use('/v1/auth', authRouter(otp));
   app.use('/v1/me', meRouter(otp, storage, scanner));
   app.use('/v1/vehicles', vehiclesRouter());
+  const docs = deps.docs === undefined ? createDocumentClient() : deps.docs;
   app.use('/v1/files', filesRouter(storage));
+  app.use('/v1/mechanic', mechanicRouter(docs));
+  app.use('/v1/requests', requestsRouter());
+  app.use('/v1/jobs', jobsRouter());
+  app.use('/v1/parts', partsRouter());
+  app.use('/v1/service-types', serviceTypesRouter());
   app.use('/v1/admin/auth', adminAuthRouter());
-  app.use('/v1/admin', adminRouter());
+  app.use('/v1/admin', adminRouter(docs));
 
   app.use(notFound);
   app.use(errorHandler);

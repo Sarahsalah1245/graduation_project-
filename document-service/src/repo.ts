@@ -16,7 +16,7 @@ export interface DocumentRow {
   sha256: string;
 }
 
-export type Action = 'upload' | 'open' | 'download' | 'delete' | 'rejected' | 'integrity_failed';
+export type Action = 'upload' | 'open' | 'download' | 'delete' | 'rejected' | 'integrity_failed' | 'restore';
 
 export interface Access {
   documentId?: string | null;
@@ -61,7 +61,7 @@ export class Repo {
     return r.rows;
   }
 
-  async setStatus(id: string, status: 'integrity_failed' | 'deleted'): Promise<void> {
+  async setStatus(id: string, status: 'active' | 'integrity_failed' | 'deleted'): Promise<void> {
     await this.pool.query(
       `UPDATE documents SET status = $2::varchar, deleted_at = CASE WHEN $2::varchar = 'deleted' THEN now() ELSE deleted_at END WHERE id = $1`,
       [id, status],

@@ -13,9 +13,9 @@ import { normaliseEgyptianMobile } from './phone';
  * and sends the resulting Firebase ID token. The API verifies that token and reads the phone number.
  * The adapter isolates the provider (SRS 2.5(6)).
  */
-export type SocialProvider = 'google.com' | 'apple.com';
+export type SocialProvider = 'google.com';
 
-/** A Google or Apple identity confirmed by Firebase (RC-01, TD-12). */
+/** A Google identity confirmed by Firebase (RC-01, TD-12; Android only, Google only – IMP-34). */
 export interface SocialIdentity {
   uid: string;
   provider: SocialProvider;
@@ -25,13 +25,13 @@ export interface SocialIdentity {
 export interface OtpVerifier {
   /** Returns the verified E.164 phone number, or throws PHONE_NOT_VERIFIED. */
   verify(otpToken: string): Promise<string>;
-  /** Verifies a Google / Apple sign-in token, or throws INVALID_CREDENTIALS. */
+  /** Verifies a Google sign-in token, or throws INVALID_CREDENTIALS. */
   verifySocial(idToken: string): Promise<SocialIdentity>;
 }
 
 /**
  * Development/test only (refused in production by env validation):
- * "dev-otp:<phone>", "dev-google:<uid>[:<email>]", "dev-apple:<uid>".
+ * "dev-otp:<phone>", "dev-google:<uid>[:<email>]".
  */
 export class DevOtpVerifier implements OtpVerifier {
   async verify(otpToken: string): Promise<string> {
@@ -42,9 +42,9 @@ export class DevOtpVerifier implements OtpVerifier {
   }
 
   async verifySocial(idToken: string): Promise<SocialIdentity> {
-    const m = /^dev-(google|apple):([A-Za-z0-9_-]{6,64})(?::(.+@.+))?$/.exec(idToken);
-    if (!m?.[1] || !m[2]) throw new AppError('INVALID_CREDENTIALS');
-    return { uid: m[2], provider: m[1] === 'google' ? 'google.com' : 'apple.com', email: m[3] ?? null };
+    const m = /^dev-google:([A-Za-z0-9_-]{6,64})(?::(.+@.+))?$/.exec(idToken);
+    if (!m?.[1]) throw new AppError('INVALID_CREDENTIALS');
+    return { uid: m[1], provider: 'google.com', email: m[2] ?? null };
   }
 }
 
@@ -124,7 +124,7 @@ export class FirebaseOtpVerifier implements OtpVerifier {
     try {
       const claims = await this.claims(idToken);
       const provider = claims.firebase?.sign_in_provider;
-      if (provider !== 'google.com' && provider !== 'apple.com') throw new Error('not a social sign-in');
+      if (provider !== 'google.com') throw new Error('not a Google sign-in');
       return { uid: claims.sub!, provider, email: claims.email && claims.email_verified ? claims.email.toLowerCase() : null };
     } catch (e) {
       securityEvent('social_token_rejected', { reason: e instanceof Error ? e.message : 'invalid' });
@@ -133,8 +133,24 @@ export class FirebaseOtpVerifier implements OtpVerifier {
   }
 }
 
+/**
+ * Local demo (IMP-33): real Firebase phone OTP (test numbers) together with simulated Google sign-in,
+ * because no app exists yet to complete a real Google flow. Refused in production by env validation.
+ */
+export class FirebasePhoneDevGoogleVerifier implements OtpVerifier {
+  private readonly dev = new DevOtpVerifier();
+  constructor(private readonly firebase: FirebaseOtpVerifier) {}
+  verify(otpToken: string): Promise<string> {
+    return this.firebase.verify(otpToken);
+  }
+  verifySocial(idToken: string): Promise<SocialIdentity> {
+    return idToken.startsWith('dev-google:') ? this.dev.verifySocial(idToken) : this.firebase.verifySocial(idToken);
+  }
+}
+
 export function createOtpVerifier(): OtpVerifier {
   if (env.OTP_PROVIDER === 'dev') return new DevOtpVerifier();
   if (!env.FIREBASE_PROJECT_ID) throw new Error('FIREBASE_PROJECT_ID is required when OTP_PROVIDER=firebase');
-  return new FirebaseOtpVerifier(env.FIREBASE_PROJECT_ID);
+  const firebase = new FirebaseOtpVerifier(env.FIREBASE_PROJECT_ID);
+  return env.DEV_GOOGLE_SIGN_IN ? new FirebasePhoneDevGoogleVerifier(firebase) : firebase;
 }

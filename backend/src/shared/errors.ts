@@ -29,8 +29,8 @@ export const messages = {
     ar: 'من فضلك أكّد رقم هاتفك للمتابعة.',
   },
   USE_PROVIDER_SIGN_IN: {
-    en: 'This account signs in with Google or Apple. Use that option to recover it.',
-    ar: 'هذا الحساب يسجّل الدخول عبر Google أو Apple. استخدم هذا الخيار لاستعادته.',
+    en: 'This account signs in with Google. Use that option to recover it.',
+    ar: 'هذا الحساب يسجّل الدخول عبر Google. استخدم هذا الخيار لاستعادته.',
   },
   CSRF_INVALID: { en: 'Your session needs refreshing. Reload the page.', ar: 'الجلسة تحتاج إلى تحديث. أعد تحميل الصفحة.' },
   UPDATE_REQUIRED: {
@@ -59,6 +59,27 @@ export const messages = {
   VEHICLE_IN_USE: {
     en: 'This vehicle has an open request, so it cannot be changed or removed until the request ends.',
     ar: 'هذه السيارة مرتبطة بطلب مفتوح، لذا لا يمكن تعديلها أو حذفها حتى ينتهي الطلب.',
+  },
+  NOT_VERIFIED: {
+    en: 'Your account is under review. You can take jobs once it is verified.',
+    ar: 'حسابك قيد المراجعة. يمكنك استقبال الطلبات بعد التحقق منه.',
+  },
+  DOCUMENTS_INCOMPLETE: {
+    en: 'Upload all required documents before submitting.',
+    ar: 'ارفع كل المستندات المطلوبة قبل الإرسال.',
+  },
+  OFFER_TAKEN: {
+    en: 'Another mechanic has already accepted this request.',
+    ar: 'قبل فني آخر هذا الطلب بالفعل.',
+  },
+  OFFER_EXPIRED: { en: 'This offer has expired.', ar: 'انتهت صلاحية هذا العرض.' },
+  EMERGENCY_ALREADY_OPEN: {
+    en: 'You already have an open emergency request.',
+    ar: 'لديك طلب طوارئ مفتوح بالفعل.',
+  },
+  MECHANIC_NOT_AVAILABLE: {
+    en: 'This mechanic is no longer available. Choose another one.',
+    ar: 'هذا الفني لم يعد متاحاً. اختر فنياً آخر.',
   },
   INTERNAL: { en: 'Something went wrong. Please try again.', ar: 'حدث خطأ ما. من فضلك حاول مرة أخرى.' },
 } as const;
@@ -94,6 +115,12 @@ const STATUS: Record<ErrorCode, number> = {
   DOCUMENT_INTEGRITY_FAILED: 409,
   VEHICLE_LIMIT: 409,
   VEHICLE_IN_USE: 409,
+  NOT_VERIFIED: 403,
+  DOCUMENTS_INCOMPLETE: 409,
+  OFFER_TAKEN: 409,
+  OFFER_EXPIRED: 410,
+  EMERGENCY_ALREADY_OPEN: 409,
+  MECHANIC_NOT_AVAILABLE: 409,
   INTERNAL: 500,
 };
 

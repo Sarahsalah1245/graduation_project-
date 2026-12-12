@@ -4,6 +4,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { z } from 'zod';
 import { limits } from './config';
 import { afterView } from './alerts';
+import { noAi, type AiChecker, type AiFindings } from './ai';
 import { inspect } from './inspect';
 import { KeysUnavailableError, open, seal, type KeyWrapper } from './keys';
 import { logger, securityEvent } from './logger';
@@ -17,6 +18,7 @@ export interface Deps {
   scanner: MalwareScanner;
   keys: KeyWrapper;
   allowedClients: string[];
+  ai?: AiChecker;
   now?: () => Date;
 }
 
@@ -40,6 +42,8 @@ export class ServiceError extends Error {
 const actorSchema = z.object({
   id: z.string().uuid(),
   role: z.enum(['mechanic', 'admin', 'system']),
+  // Admin level as checked by the API (IMP-27: the integrity restore is Super-admin only).
+  level: z.enum(['verifier', 'super_admin']).optional(),
   ip: z.string().max(45).optional(),
 });
 type Actor = z.infer<typeof actorSchema>;
@@ -57,12 +61,16 @@ export function createApp(deps: Deps): express.Express {
   const app = express();
   app.disable('x-powered-by');
 
-  // mTLS (PRO-14): the TLS layer already refused unknown CAs; here only listed client identities pass.
+  // mTLS (PRO-14): the TLS layer already refused unknown CAs. IMP-24: only the API's own identity passes –
+  // its certificate name (CN) AND a matching DNS subject alternative name are pinned, so any other
+  // certificate is refused even when our own CA (step-ca in the lab) issued it.
   app.use((req, _res, next) => {
     const sock = req.socket as TLSSocket;
-    const cn = sock.authorized ? (sock.getPeerCertificate()?.subject?.CN as string | undefined) : undefined;
-    if (!cn || !deps.allowedClients.includes(cn)) {
-      securityEvent('document_service_client_refused', { clientCn: cn ?? null, ip: req.socket.remoteAddress }, 'high');
+    const cert = sock.authorized ? sock.getPeerCertificate() : undefined;
+    const cn = cert?.subject?.CN as string | undefined;
+    const sans = (cert?.subjectaltname ?? '').split(',').map((s) => s.trim());
+    if (!cn || !deps.allowedClients.includes(cn) || !sans.includes(`DNS:${cn}`)) {
+      securityEvent('document_service_client_refused', { clientCn: cn ?? null, san: cert?.subjectaltname ?? null, ip: req.socket.remoteAddress }, 'high');
       return next(new ServiceError('CLIENT_NOT_ALLOWED'));
     }
     next();
@@ -113,8 +121,16 @@ export function createApp(deps: Deps): express.Express {
     // 5. SHA-256 of the file exactly as received (PRO-15, INC-19)
     const sha256 = createHash('sha256').update(body).digest('hex');
     steps.push('sha256');
-    // 6. AI checks run after this point in S4A (through this service; the AI worker never sees storage).
-    steps.push('ai:not_in_s3a');
+    // 6. AI quality checks (IMP-32): advisory only, the bytes go to the AI worker, never the storage.
+    const aiFindings: AiFindings =
+      insp.type === 'jpeg' ? await (deps.ai ?? noAi).imageQuality(body) : { status: 'not_applicable', advisory: true };
+    steps.push(`ai:${aiFindings.status}`);
+    // IMP-25: accepted, but the mechanic is asked to retake a low-resolution ID photo.
+    const warnings: string[] = [];
+    const rw = limits.retakeWarning;
+    if (insp.type === 'jpeg' && (rw.docTypes as readonly string[]).includes(q.docType) && Math.min(insp.width ?? 0, insp.height ?? 0) < rw.belowPx) {
+      warnings.push('retake_clearer_photo');
+    }
 
     // 7. encrypt (AES-256-GCM, per-document key wrapped by OpenBao) and store the ciphertext
     const sealed = seal(body);
@@ -152,7 +168,7 @@ export function createApp(deps: Deps): express.Express {
     }
     steps.push('hash_record');
     logger.info({ event: 'document_stored', documentId: id, docType: q.docType, realType: insp.type, size: body.length, steps }, 'document stored');
-    res.status(201).json({ id, sha256, realType: insp.type, size: body.length, docType: q.docType });
+    res.status(201).json({ id, sha256, realType: insp.type, size: body.length, docType: q.docType, aiFindings, warnings });
   }));
 
   /** Metadata only (names and dates, OQ-14): never content. */
@@ -221,6 +237,49 @@ export function createApp(deps: Deps): express.Express {
     res.send(plain);
   }));
 
+  /**
+   * Integrity-failure restore (IMP-27, runbook document-integrity.md): Super-admin only. Looks for a backup
+   * copy of the ciphertext ("backup/<object key>" in the Storage zone), checks it decrypts and matches the
+   * recorded SHA-256, then puts it back and unblocks the document. Without a matching backup the result
+   * is "no_backup" and the API asks the mechanic to upload the document again. The API writes the
+   * restore and its result to the AuditLog; this service logs it in its own access log.
+   */
+  app.post('/v1/documents/:id/restore', wrap(async (req, res) => {
+    const actor = actorOf(req);
+    if (actor.role !== 'admin' || actor.level !== 'super_admin') throw new ServiceError('FORBIDDEN');
+    const id = uuidOrNotFound(req.params.id);
+    const doc = await deps.repo.find(id);
+    if (!doc || doc.status === 'deleted') throw new ServiceError('NOT_FOUND');
+    if (doc.status !== 'integrity_failed') throw new ServiceError('VALIDATION_FAILED', 'not_blocked');
+    const base = { documentId: id, actorId: actor.id, actorRole: actor.role, clientIp: actor.ip, action: 'restore' as const };
+    const backup = await deps.storage.get(`backup/${doc.object_key}`).catch((e) => {
+      if (e instanceof StorageUnavailableError) throw new ServiceError('UNAVAILABLE', 'storage');
+      throw e;
+    });
+    let restored = false;
+    if (backup) {
+      const dek = await deps.keys.unwrap(doc.wrapped_key).catch(() => {
+        throw new ServiceError('UNAVAILABLE', 'keys');
+      });
+      try {
+        const plain = open(backup, dek, doc.iv, doc.auth_tag);
+        restored = hashMatches(plain, doc.sha256);
+      } catch {
+        restored = false;
+      } finally {
+        dek.fill(0);
+      }
+      if (restored) {
+        await deps.storage.put(doc.object_key, backup, 'application/octet-stream');
+        await deps.repo.setStatus(id, 'active');
+      }
+    }
+    const result = restored ? 'restored' : 'no_backup';
+    await deps.repo.log({ ...base, outcome: restored ? 'ok' : 'refused' });
+    securityEvent('document_restore', { documentId: id, actorId: actor.id, result, ip: actor.ip }, 'high');
+    res.json({ id, result });
+  }));
+
   /** Delete (retention jobs, admin actions): ciphertext removed; the hash record and history stay. */
   app.delete('/v1/documents/:id', wrap(async (req, res) => {
     const actor = actorOf(req);
@@ -257,7 +316,7 @@ function wrap(fn: (req: Request, res: Response) => Promise<unknown>) {
 }
 
 function actorOf(req: Request): Actor {
-  return parse(actorSchema, { id: req.header('x-actor-id'), role: req.header('x-actor-role'), ip: req.header('x-client-ip') });
+  return parse(actorSchema, { id: req.header('x-actor-id'), role: req.header('x-actor-role'), level: req.header('x-actor-level'), ip: req.header('x-client-ip') });
 }
 
 function parse<S extends z.ZodTypeAny>(schema: S, data: unknown): z.infer<S> {

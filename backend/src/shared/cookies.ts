@@ -1,3 +1,4 @@
+import { securityEvent } from './logger';
 import crypto from 'node:crypto';
 import type { CookieOptions, Request, Response } from 'express';
 
@@ -14,19 +15,25 @@ export const CSRF_HEADER = 'x-csrf-token';
 
 const base: CookieOptions = { secure: true, sameSite: 'strict', path: '/' };
 
-/** Minimal Cookie header parser (no extra dependency). */
+/**
+ * Minimal Cookie header parser (no extra dependency). IMP-15: a malformed value, or the same name sent
+ * more than once (cookie tossing: a planted second cookie must never win), counts as no cookie at all.
+ */
 export function readCookie(req: Request, name: string): string | undefined {
+  const values: string[] = [];
   for (const part of (req.headers.cookie ?? '').split(';')) {
     const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === name) {
-      try {
-        return decodeURIComponent(part.slice(i + 1).trim());
-      } catch {
-        return undefined;
-      }
-    }
+    if (i > 0 && part.slice(0, i).trim() === name) values.push(part.slice(i + 1).trim());
   }
-  return undefined;
+  if (values.length !== 1) {
+    if (values.length > 1) securityEvent('duplicate_cookie', { cookie: name, ip: req.ip });
+    return undefined;
+  }
+  try {
+    return decodeURIComponent(values[0]!);
+  } catch {
+    return undefined;
+  }
 }
 
 export function setAdminSessionCookies(res: Response, accessToken: string, refreshToken: string): void {

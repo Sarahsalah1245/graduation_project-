@@ -1,25 +1,18 @@
-// Test environment: real PostgreSQL (fenak_docs_test, runtime role fenak_docs), real clamd, real OpenBao,
-// real Garage (test bucket on the general instance, because tests run on the host – the isolated
-// Storage-zone instance is reached only from the service container). Prepare with
-// sh infra/dev-certs/make-certs.sh && sh infra/document-service/init.sh
-import path from 'node:path';
-
-const infra = path.resolve(__dirname, '../../infra');
+// Test environment: runs INSIDE the compose stack (`npm test` at the repository root, IMP-30) against real
+// PostgreSQL (fenak_docs_test as the runtime role fenak_docs, over TLS), real clamd, real OpenBao and real
+// Garage. The service's own Storage-zone instance is not reachable from the test container, so the
+// tests use a test bucket on the general Garage instance. Connection values come from compose.yaml.
+const certs = process.env.CERT_DIR ?? '/certs';
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL ??= 'silent';
 process.env.PORT = '0';
-process.env.TLS_CERT_FILE ??= `${infra}/dev-certs/out/document-service.crt`;
-process.env.TLS_KEY_FILE ??= `${infra}/dev-certs/out/document-service.key`;
-process.env.TLS_CA_FILE ??= `${infra}/dev-certs/out/ca.crt`;
-process.env.DOCS_DATABASE_URL ??= 'postgresql://fenak_docs:fenak_docs_dev_only@127.0.0.1:55432/fenak_docs_test';
-process.env.S3_ENDPOINT ??= 'http://127.0.0.1:53900';
+process.env.TLS_CERT_FILE ??= `${certs}/document-service.crt`;
+process.env.TLS_KEY_FILE ??= `${certs}/document-service.key`;
+process.env.TLS_CA_FILE ??= `${certs}/ca.crt`;
 process.env.S3_BUCKET ??= 'fenak-docs-test';
-process.env.S3_ACCESS_KEY ??= 'GK0123456789abcdef01234567';
-process.env.S3_SECRET_KEY ??= '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 process.env.MALWARE_SCANNER ??= 'clamd';
-process.env.CLAMD_PORT ??= '53310';
+process.env.CLAMD_PORT ??= '3310';
 process.env.KEY_PROVIDER ??= 'openbao';
-process.env.OPENBAO_ADDR ??= 'http://127.0.0.1:58200';
-process.env.OPENBAO_TOKEN_FILE ??= `${infra}/document-service/out/openbao-token`;
-// Admin credentials for checks that must run as the table owner (append-only trigger test).
-process.env.DOCS_ADMIN_DATABASE_URL ??= 'postgresql://fenak:fenak_dev_only@127.0.0.1:55432/fenak_docs_test';
+for (const name of ['DOCS_DATABASE_URL', 'DOCS_ADMIN_DATABASE_URL', 'S3_ENDPOINT', 'S3_ACCESS_KEY', 'S3_SECRET_KEY', 'CLAMD_HOST', 'OPENBAO_ADDR', 'OPENBAO_TOKEN_FILE']) {
+  if (!process.env[name]) throw new Error(`${name} is not set: run the tests with \`npm test\` from the repository root`);
+}

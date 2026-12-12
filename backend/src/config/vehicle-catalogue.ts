@@ -51,3 +51,8 @@ export function canonicalVehicle(make: string, model: string): { make: string; m
   const mod = m?.models.get(model.trim().toLowerCase());
   return m && mod ? { make: m.make, model: mod } : null;
 }
+
+/** Canonical spelling of a listed make, or null (mechanic car-make expertise, OQ-18). */
+export function canonicalMake(make: string): string | null {
+  return lower.get(make.trim().toLowerCase())?.make ?? null;
+}

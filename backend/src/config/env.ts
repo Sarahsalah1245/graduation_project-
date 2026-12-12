@@ -18,6 +18,8 @@ const schema = z.object({
   ADMIN_JWT_SECRET: secret,
   OTP_PROVIDER: z.enum(['firebase', 'dev']).default('firebase'),
   FIREBASE_PROJECT_ID: z.string().optional(),
+  // IMP-33: local demo only – accept simulated Google sign-in tokens next to real Firebase phone OTP.
+  DEV_GOOGLE_SIGN_IN: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   CORS_ORIGINS: z.string().default(''),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   ID_HMAC_KEY: secret,
@@ -57,6 +59,9 @@ function load(): Env {
   if (env.NODE_ENV === 'production' && env.OTP_PROVIDER === 'dev') {
     // Fail closed: the development OTP verifier must never run in production (SEC-38).
     throw new Error('OTP_PROVIDER=dev is not allowed in production');
+  }
+  if (env.NODE_ENV === 'production' && env.DEV_GOOGLE_SIGN_IN) {
+    throw new Error('DEV_GOOGLE_SIGN_IN is not allowed in production');
   }
   if (env.NODE_ENV === 'production' && (env.STORAGE_DRIVER === 'memory' || env.MALWARE_SCANNER === 'dev')) {
     throw new Error('STORAGE_DRIVER=memory and MALWARE_SCANNER=dev are not allowed in production');

@@ -19,6 +19,7 @@ import {
 } from '../../shared/cookies';
 import { authenticate, invalidateAuthCache } from './guards';
 import { clearLockout, lockedFor, recordFailure, recordSuccess } from './lockout';
+import { consumeRecoveryCode } from './mfa-recovery';
 import { createOtpVerifier, type OtpVerifier } from './otp';
 import { hashPassword, passwordAcceptable, verifyPassword } from './password';
 import { normaliseEgyptianMobile } from './phone';
@@ -44,7 +45,7 @@ const registerSchema = z
   })
   .strict();
 
-/** Google / Apple sign-in for customers (RC-01). `profile` is sent only to create the account. */
+/** Google sign-in for customers (RC-01). `profile` is sent only to create the account. */
 const socialSchema = z
   .object({
     idToken: z.string().min(1).max(4096),
@@ -67,7 +68,13 @@ const limitOtpUse = (phone: string) => limitKey('otp-use', phone, business.rateL
 const logoutSchema = z.object({ deviceToken: z.string().max(4096).optional() }).strict();
 const deviceSchema = z.object({ token: z.string().min(10).max(4096), platform: z.enum(['android', 'ios']) }).strict();
 const adminLoginSchema = z
-  .object({ phone: phoneField, password: z.string().min(1).max(200), mfaCode: z.string().regex(/^\d{6}$/).optional() })
+  .object({
+    phone: phoneField,
+    password: z.string().min(1).max(200),
+    mfaCode: z.string().regex(/^\d{6}$/).optional(),
+    // IMP-08: a one-time recovery code instead of the authenticator code (lost phone).
+    recoveryCode: z.string().regex(/^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$/).optional(),
+  })
   .strict();
 
 function publicUser(u: { id: string; role: string; firstName: string; language: string }, extra: Record<string, unknown> = {}) {
@@ -163,7 +170,7 @@ export function authRouter(otp: OtpVerifier = createOtpVerifier()): Router {
   );
 
   /**
-   * Google / Apple sign-in, customers only (RC-01, TD-12). Mechanics use phone + password only.
+   * Google sign-in, customers only (RC-01, TD-12). Mechanics use phone + password only.
    * First sign-in: without `profile` the app is told to show the registration form (G-04, consent and 18+);
    * with it, the customer account is created. Until the one-time phone OTP the account can do nothing else (SD-02).
    */
@@ -201,7 +208,7 @@ export function authRouter(otp: OtpVerifier = createOtpVerifier()): Router {
             const u = await tx.user.create({
               data: {
                 role: 'CUSTOMER',
-                authProvider: id.provider === 'google.com' ? 'GOOGLE' : 'APPLE',
+                authProvider: 'GOOGLE',
                 firebaseUid: id.uid,
                 email,
                 firstName: p.firstName,
@@ -229,7 +236,7 @@ export function authRouter(otp: OtpVerifier = createOtpVerifier()): Router {
     }),
   );
 
-  /** One-time phone verification of a Google / Apple customer (SD-02). Phone unique across accounts (OQ-20). */
+  /** One-time phone verification of a Google customer (SD-02). Phone unique across accounts (OQ-20). */
   r.post(
     '/phone/verify',
     authenticate('fenak-mobile', { allowUnverifiedPhone: true }),
@@ -254,7 +261,7 @@ export function authRouter(otp: OtpVerifier = createOtpVerifier()): Router {
 
   /**
    * G-06 password reset by phone OTP (RC-02, SEC-38). The response is the same whether or not an account
-   * exists. Success signs the account out on every device. Google / Apple accounts recover through
+   * exists. Success signs the account out on every device. Google accounts recover through
    * their provider; admins and vendors never reset here.
    */
   r.post(
@@ -339,10 +346,17 @@ export function adminAuthRouter(): Router {
         throw new AppError('INVALID_CREDENTIALS');
       }
       if (!user.mfaSecret) throw new AppError('INVALID_CREDENTIALS'); // admins without MFA cannot log in
-      if (!body.mfaCode) throw new AppError('MFA_REQUIRED');
-      if (!authenticator.check(body.mfaCode, user.mfaSecret)) {
+      if (!body.mfaCode && !body.recoveryCode) throw new AppError('MFA_REQUIRED');
+      const mfaOk = body.mfaCode
+        ? authenticator.check(body.mfaCode, user.mfaSecret)
+        : await consumeRecoveryCode(user.id, body.recoveryCode!);
+      if (!mfaOk) {
         await recordFailure('admin', phone, req.ip);
         throw new AppError('INVALID_CREDENTIALS');
+      }
+      if (body.recoveryCode) {
+        securityEvent('admin_recovery_code_used', { userId: user.id, ip: req.ip });
+        await audit({ actorId: user.id, actorRole: 'ADMIN', action: 'admin.mfa_recovery_code_used', ip: req.ip });
       }
       if (user.accountStatus !== 'ACTIVE') throw new AppError('ACCOUNT_SUSPENDED');
       await recordSuccess('admin', phone);

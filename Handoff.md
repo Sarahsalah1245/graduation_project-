@@ -1,6 +1,6 @@
 # Fenak – Project Handoff
 
-**State as of:** 2026-12-11 · branch `main` at `439a8c4` (in sync with `origin/main`; working tree clean before this file was added).
+**State as of:** 2026-12-11, **with the update of 2026-12-12 below (read it first; it replaces older statements where they differ).**
 **Written from:** inspection of the repository, both test suites re-run on 2026-12-11 (results in section I), and the
 public GitHub Actions API. Planned work is labelled as planned; nothing below is reported as done unless the
 repository or an executed test shows it.
@@ -8,6 +8,32 @@ repository or an executed test shows it.
 Status words used throughout (same as `docs/PROGRESS.md`):
 **Not Started** · **In Progress** · **Implemented** (code exists, not fully verified) · **Tested** (verified by executed
 tests) · **Blocked**.
+
+---
+
+## Update of 2026-12-12 – read first
+
+- **New deadlines:** Milestone 6 (design, PoC, work division) internal **17 Dec 2026**; Milestone 7 draft report
+  **24 Dec**; Milestone 8 presentation and Part 1 defense **Mon 28 Dec**. Lab host by **2027-01-10**, S1A by
+  **2027-01-31**. Until then everything runs locally in Docker; no Internet deployment; attack/load tests only in
+  the lab. Plan: `docs/PROGRESS.md` "Re-plan of 2026-12-12".
+- **Decisions:** every J.1 item is recorded as Confirmed with owners in `docs/DECISIONS.md` (IMP-01 – IMP-36 and
+  the team-decision table). Only IMP-19 (vehicle list) waits for review: `docs/proposals/vehicle-catalogue-IMP-19.md`.
+- **Android only, Google only:** Sign in with Apple is removed everywhere (IMP-34). The SRS / register PDF still
+  says "Google or Apple" in US-054 and FR-AUTH-08: the team updates the PDF.
+- **One-command stack (IMP-30):** `npm run up` at the repository root starts NGINX (the only published port,
+  127.0.0.1:8080), API, BullMQ worker, document service, AI worker (FastAPI + OpenCV), PostgreSQL (TLS, API role
+  `fenak_app`), Redis, Garage, garage-docs, ClamAV and OpenBao (persistent, unsealed automatically with the dev
+  share). `npm test` runs all suites inside the stack; `npm run smoke` runs the five demo flows (47 checks). The
+  old `infra/docker-compose.dev.yml`, the init scripts, host ports 55432 – 58200 / 53443 and the no-Docker fallback
+  are **gone**. Diagrams: `docs/ARCHITECTURE.md`. Demo steps and accounts: `docs/DEMO.md`.
+- **Node 24 everywhere** (IMP-31).
+- **PoC backend built and smoke-tested:** S4 (documents through M11, admin queue/review/decision), S5/S6 (routine
+  request, matching, offers, accept), S8 (emergency rounds with Socket.IO), S11 (parts filtered by car). B2
+  additions IMP-08, 15, 24, 25, 27, 29 built and tested. SEC-14 role and SEC-48 TLS verified.
+- **Owners:** prices – Shaimaa; Firebase – Aml (project ID, Web API key, test numbers needed **by 15 Dec** for the
+  real-OTP demo); SEC-67 register – Sara; IMP-14 review by 2027-01-31 – Rana; lab custodians – Rana and Shaimaa.
+- **Next steps** are in section K (rewritten).
 
 ---
 
@@ -56,22 +82,21 @@ document file security, AI document verification, Red vs Blue testing.
 | Image processing | sharp 0.35 (decode limits, re-encode, metadata removal) | **Tested** | `backend/src/modules/files/photo-pipeline.ts` |
 | Malware scanning | ClamAV (clamd INSTREAM), fail closed | **Tested** against real clamd | `backend/src/shared/scanner.ts`, `document-service/src/scanner.ts` |
 | Document service (M11 part 1) | Separate Node.js/TypeScript service, mTLS, pg 8, AES-256-GCM | **Tested** (local/Docker) | `document-service/` |
-| Key management | OpenBao 2.4 Transit (envelope encryption) | **Configured locally**, single dev unseal share (IMP-28) | `infra/openbao/`, `infra/document-service/init.sh` |
-| Internal PKI | openssl dev CA script; **step-ca planned** for the lab (TD-19) | Dev only | `infra/dev-certs/make-certs.sh` |
+| Key management | OpenBao 2.4 Transit (envelope encryption) | **Configured locally**, persistent, auto-unsealed with one dev share by the bootstrap container (IMP-28) | `infra/openbao/`, `infra/bootstrap/bootstrap.mjs` |
+| Internal PKI | dev CA created by the `prepare` container; **step-ca planned** for the lab (TD-19) | Dev only | `infra/bootstrap/prepare.sh` |
 | Logging / SIEM | pino structured logs and `securityEvent(...)` (MVP decision); **Wazuh planned** for the final product | pino configured; Wazuh **Not configured** | `backend/src/shared/logger.ts` |
 | Metrics | prom-client on a separate port (`METRICS_PORT`, default 9464); Prometheus/Grafana **planned** (S1A/S8A) | Endpoint implemented | `backend/src/server.ts`, `shared/metrics.ts` |
-| Local infrastructure | Docker Compose project `fenak-dev` | **Configured, used daily** | `infra/docker-compose.dev.yml` |
-| CI | GitHub Actions: one job running the compose stack, both test suites, typecheck, dependency gate | **Passing** (runs #5 – #7) | `.github/workflows/ci.yml` |
+| Local infrastructure | Docker Compose project `fenak-local`, one command (IMP-30) | **Running** | `compose.yaml`, `scripts/stack.mjs`, `infra/` |
+| CI | GitHub Actions on Node 24: `npm run up`, `npm test`, `npm run smoke`, dependency gate | Rewritten 2026-12-12, **not yet run** | `.github/workflows/ci.yml` |
 | Testing | Jest 29 + ts-jest, supertest | Configured | `backend/jest.config.js`, `document-service/jest.config.js` |
 | Mobile app | Flutter (customer + mechanic) | **Not started** – no `mobile/` folder. Flutter 3.50.3 and the Android SDK are recorded as installed on the dev machine (`docs/PROGRESS.md` open item 2; not re-verified here) | – |
 | Admin web / vendor portal | React + TypeScript | **Not started** – no folders | – |
-| AI verification worker | Python (TD-18): OCR, image quality, perceptual hash | **Not started** (S1B / S4A) | – |
+| AI verification worker | Python FastAPI + OpenCV (IMP-32): blur, glare, exposure – advisory; OCR and perceptual hash later (S4A) | **PoC Tested** | `ai-worker/` |
 | Payments | Paymob (Kashier fallback, Fawry top-ups), test mode only (SD-29, SD-30) | **Not started**; only the `PaymentMethod` enum and `ServiceRequest.paymentMethod` exist | `backend/prisma/schema.prisma` |
 | Maps / geocoding | Planned (F-22) | **Not started** | – |
 | Network lab | Proxmox host, firewall, VPN, NGINX edge, IDS, SIEM (S1A) | **Not started** | – |
 
-Runtime versions: local runs used Node 24.19; CI and the document-service image use Node 22 (`node:22-alpine`);
-`backend/package.json` requires Node ≥ 20.
+Runtime versions: Node 24 everywhere (`node:24.24.0-alpine` images, CI, `.nvmrc`, `engines` `>=24 <25`).
 
 ---
 
@@ -160,16 +185,19 @@ flowchart LR
 | `backend/src/modules/users/` | `/v1/me` profile, phone change, photo, privacy | Profile features |
 | `backend/src/modules/vehicles/` | `/v1/vehicles` | Vehicle features |
 | `backend/src/modules/files/` | Photo pipeline, access policy, `/v1/files/:token` | Photo/file features |
-| `backend/src/modules/admin/` | `/v1/admin/me`, `/v1/admin/dashboard` (skeleton) | S4 admin review endpoints go here |
-| `backend/src/modules/matching/` | Matching strategies (library only, no routes yet) | S6 integration |
+| `backend/src/modules/admin/` | `/v1/admin/*`: dashboard, verification queue/review/decision, document viewer, restore (IMP-27), MFA reset (IMP-08) | Admin features |
+| `backend/src/modules/mechanic/`, `requests/`, `parts/`, `realtime/` | Mechanic onboarding and work state; routine/emergency requests, offers, service types; parts list; Socket.IO hub | PoC flows (IMP-35) |
+| `backend/src/worker.ts` | BullMQ worker: emergency rounds, offer time-outs | Background jobs |
+| `backend/src/modules/matching/` | Matching strategies, used by `requests/service.ts` | – |
 | `backend/src/shared/` | errors (AR/EN catalogue), http helpers, logger (redaction, `securityEvent`), audit, cookies/CSRF, rate limit, Redis, Prisma, storage, scanner, **`document-client.ts`** (mTLS client for S4) | Cross-cutting code |
 | `backend/prisma/` | Schema, migrations, seed (10 service types with **placeholder** prices) | Schema changes via new migrations only |
-| `backend/scripts/` | `create-admin.ts`, `audit-check.js` (dependency gate), `local-postgres.ts` (no-Docker fallback), `matching-tuning-report.ts` | – |
+| `backend/scripts/` | `create-admin.ts`, `audit-check.js` (dependency gate), `smoke.ts` (five-flow smoke test), `apply-grants.mjs`, `matching-tuning-report.ts` | – |
 | `backend/tests/` | `unit/`, `integration/`, `helpers/`, `setup-env.ts` (test settings) | Add tests per sprint |
 | `document-service/src/` | `app.ts` (routes, pipeline), `server.ts` (HTTPS mTLS), `inspect.ts`, `keys.ts`, `scanner.ts`, `storage.ts`, `repo.ts`, `alerts.ts`, `config.ts`, `logger.ts` | Document pipeline changes; AI checks (S4A) plug in after ClamAV |
-| `document-service/sql/schema.sql` | Document DB schema, grants, append-only triggers | Applied by `infra/document-service/init.sh` |
-| `infra/docker-compose.dev.yml` | Local stack (postgres, redis, garage, clamav, garage-docs, openbao, document-service) and networks | Local infrastructure only; lab configs are S1A |
-| `infra/garage/`, `infra/openbao/`, `infra/document-service/`, `infra/dev-certs/` | Dev configs and idempotent init scripts | – |
+| `document-service/sql/schema.sql` | Document DB schema, grants, append-only triggers | Applied by the bootstrap container |
+| `compose.yaml`, `scripts/stack.mjs`, `.env.example` | The whole local stack and its commands | Local only; lab configs are S1A |
+| `infra/bootstrap/`, `infra/nginx/`, `infra/postgres/`, `infra/garage/`, `infra/openbao/` | One-shot setup (certificates, roles, buckets, OpenBao), edge proxy, PostgreSQL TLS and grants, store and key configs | – |
+| `ai-worker/` | FastAPI + OpenCV quality checks and tests | – |
 | `.github/workflows/ci.yml`, `.github/pull_request_template.md` | CI; PR security checklist | – |
 | `docs/spec/` | **Authoritative** specs: `Implementation.md`, `Security_issues.md`, `Test_scenarios.md`, `Decisions_Register.pdf` | Do not edit casually |
 | `docs/PROGRESS.md` | Status, open items, test records, change records – **update after every step** | |
@@ -177,8 +205,7 @@ flowchart LR
 | `docs/runbooks/document-security.md` | SD-24 procedure, key handling, backups, alert rules | |
 | `docs/ENGINEERING_ASSESSMENT.md` | Start-of-project assessment with a dated update section | |
 
-Not in the repository (git-ignored, local only): `backend/.env`, `backend/.local-pg/`,
-`infra/dev-certs/out/`, `infra/document-service/out/` (OpenBao init file and service token).
+Not in the repository (git-ignored, local only): the root `.env` (generated secrets, demo password, admin TOTP secrets). Certificates and the OpenBao init file and token live only in the Docker volumes `certs` and `dev-secrets`.
 
 ---
 
@@ -218,7 +245,7 @@ controls", "Test execution record").
   profile/verification/listing model; `PartOrderStatus` (`REQUESTED/ACKNOWLEDGED/CANCELLED`) does not match
   Revision 4 (Requested → Confirmed → Ready → Delivered, Declined, Cancelled, Expired); no payment, invoice,
   ledger, payout or webhook tables (Revision 5, SEC-74 – 83).
-- Document service DB `fenak_docs`: created by `infra/document-service/init.sh`; role `fenak_docs` has only
+- Document service DB `fenak_docs`: created by the bootstrap container; role `fenak_docs` has only
   SELECT/INSERT (+ UPDATE of `status`, `deleted_at` on `documents`).
 
 ### API (all under the API's base URL; verified in `backend/src/`)
@@ -228,7 +255,7 @@ controls", "Test execution record").
 | `GET /health`, `GET /ready` | none | Liveness; readiness (DB + Redis) |
 | `POST /v1/auth/register` | none; rate-limited per IP and device | Customer/mechanic registration + consent |
 | `POST /v1/auth/login` | none; 20/min/IP + lockout | Phone + password login |
-| `POST /v1/auth/social` | none; rate-limited | Google/Apple sign-in (customers) |
+| `POST /v1/auth/social` | none; rate-limited | Google sign-in (customers; Apple refused, IMP-34) |
 | `POST /v1/auth/phone/verify` | mobile token (unverified phone allowed) | One-time phone OTP for social accounts |
 | `POST /v1/auth/password/reset` | none; rate-limited | Reset via phone OTP; revokes all sessions |
 | `POST /v1/auth/refresh`, `POST /v1/auth/logout` | refresh token / mobile token | Rotation with reuse detection; logout |
@@ -284,54 +311,30 @@ payments (S10+). No real-time (Socket.IO) server yet.
 | AI advisory-only | Not applicable yet | SEC-55, 56 | S4A |
 
 No secrets appear in this document. Development credentials exist only in git-ignored files or as labelled
-dev-only values in `infra/` configs and `backend/.env.example`.
+dev-only values in `infra/` configs. Every secret is generated into the git-ignored root `.env` from `.env.example`.
 
 ---
 
 ## H. Setup and execution
 
-Commands below were run on 2026-12-11 on Windows 11 with Git Bash and Docker Desktop, unless marked otherwise.
+Updated 2026-12-12. Run on Windows 11 with Git Bash and Docker Desktop. Full guide: `README.md` "Run locally".
 
-**Prerequisites:** Node.js ≥ 20 (22 LTS recommended), Docker with Compose v2, Git Bash or another POSIX shell
-for the `.sh` scripts, ~2 GB RAM free for ClamAV.
+**Prerequisites:** Docker with Compose v2 (about 4 GB RAM for the containers), Node.js 24 to run the commands.
 
 ```bash
-# 1. Infrastructure (repository root)
-docker compose -f infra/docker-compose.dev.yml --profile clamav up -d
-sh infra/garage/init.sh                       # first start: Garage layout, dev key, photo buckets
-docker compose -f infra/docker-compose.dev.yml exec postgres createdb -U fenak fenak_test   # first start
-sh infra/dev-certs/make-certs.sh              # first time: dev CA + mTLS certificates (git-ignored)
-sh infra/document-service/init.sh             # document DB/schema, document bucket, OpenBao
-                                              # re-run after EVERY Docker restart (OpenBao starts sealed)
-docker compose -f infra/docker-compose.dev.yml --profile clamav --profile docs up -d --build document-service
-
-# 2. Backend
-cd backend
-npm ci
-cp .env.example .env                          # then review values; never commit .env
-npx prisma migrate deploy                     # dev database
-DATABASE_URL=<test database URL from tests/setup-env.ts / README> npx prisma migrate deploy
-npm run db:seed
-npm run admin:create -- --phone 010XXXXXXXX --first Name --last Admin --level SUPER_ADMIN   # (not re-run on 2026-12-11)
-npm test                                      # serial; needs all services above incl. document service
-npm run typecheck && npm run build
-npm run dev                                   # API :3000, metrics :9464 (verified earlier via dist/server.js smoke run)
-
-# 3. Document service tests
-cd ../document-service && npm ci && npm test
+npm run up       # first run creates .env (random secrets), builds, starts, migrates, seeds synthetic data
+npm test         # API, document service and AI worker tests inside the stack
+npm run smoke    # five demo flows through NGINX (47 checks)
+npm run logs     # logs;  npm run down / npm run reset (deletes local data)
+npm run demo:totp            # admin MFA code for the demo (see docs/DEMO.md)
 ```
 
-- Required environment variables (names only; see `backend/.env.example`): `NODE_ENV, PORT, DATABASE_URL,
-  REDIS_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, ADMIN_JWT_SECRET, OTP_PROVIDER, FIREBASE_PROJECT_ID,
-  CORS_ORIGINS, TRUST_PROXY_HOPS, ID_HMAC_KEY, MIN_APP_VERSION, STORAGE_DRIVER, S3_*, FILE_LINK_SECRET,
-  MALWARE_SCANNER, CLAMD_HOST, CLAMD_PORT, DOCUMENT_SERVICE_URL, DOCUMENT_SERVICE_{CERT,KEY,CA}_FILE`
-  (optional: `LOG_LEVEL`, `METRICS_PORT`). The document service container reads
-  `infra/document-service/docker.env`; its tests read `document-service/tests/setup-env.ts`.
-- Host ports (all bound to 127.0.0.1): PostgreSQL 55432, Redis 56379, Garage 53900, clamd 53310, OpenBao 58200,
-  document service 53443. `garage-docs` has no host port by design.
-- No-Docker fallback (`npx tsx scripts/local-postgres.ts`, `REDIS_URL=memory://`, `STORAGE_DRIVER=memory`,
-  `MALWARE_SCANNER=dev`) runs the API for development only; the test suites need the real services.
-- **Frontend, admin web, mobile app:** nothing to run – not started.
+- Environment: names and comments in `.env.example`; `compose.yaml` passes each service only what it needs.
+- Only NGINX has a host port (127.0.0.1:8080). Databases, storage, OpenBao and ClamAV are reachable only on the
+  internal Docker networks.
+- Admin accounts in other environments: `npm run admin:create` inside `backend/` (prints the password, TOTP URI
+  and 10 recovery codes once).
+- **Frontend, admin web, mobile app:** nothing to run – after the defense.
 
 ---
 
@@ -363,20 +366,21 @@ load, E2E-UI or real-device tests; 19 moderate dev-only advisories (via Jest 29)
 2. **Sprint-order deviation:** `Implementation.md` puts S1A (edge, VPN, zones) before S2; S2 – S3A were built
    locally without it. Nothing is exposed publicly; lab parts of S2/S3A remain open (open item 12).
 3. Schema does not yet reflect Revision 4 (vendors) or Revision 5 (payments) – see F.
-4. API database role is not least-privileged (SEC-14); API ↔ PostgreSQL not encrypted (SEC-48).
+4. ~~SEC-14 / SEC-48~~ done 2026-12-12 in the local stack (role `fenak_app`, TLS required).
 5. Wazuh/IDS/Prometheus/Grafana not set up; security events exist only in pino logs.
-6. OpenBao in development uses one unseal share and must be unsealed (re-run `init.sh`) after every restart.
-7. Placeholder service prices; no Firebase project; no Apple Developer account (open items 3 – 5).
+6. Local OpenBao uses one dev unseal share, applied automatically by the bootstrap container (lab: two custodians).
+7. Placeholder service prices (Shaimaa); Firebase project keys not yet received (Aml); Apple no longer needed.
 8. Retention jobs, legal holds, backups and the restore test do not exist.
 9. `DocumentClient` maps unknown service errors (e.g. a refused client certificate) to `INTERNAL`.
-10. Old local Docker project `fenak` (stopped containers, volume `fenak_pgdata`) still on the dev machine
-    (open item 10).
+10. Old local Docker projects `fenak` (volume `fenak_pgdata`) and `fenak-dev` still on the dev machine
+    (open item 10); the stack now uses `fenak-local`.
+11. The integrity restore (IMP-27) looks for `backup/<key>` copies in the Storage zone; no backup job writes them
+    yet (GAP-39, lab), so today it always answers `no_backup` outside the tests.
 
-**Unresolved decisions:** IMP-01, 02, 08, 10, 11, 13 – 29 are **Proposed** (`docs/DECISIONS.md`); supervisor
-approval of the register, legal checks L-01 – L-22, rules of engagement, SEC-67 dataset register (open item 8);
-OQ-23 (admin panel exposure), OQ-24 (selfie/face match) per the register.
+**Unresolved decisions:** only IMP-19 (vehicle list review). Register, legal checks and rules of engagement are
+done; the SEC-67 register entries for the synthetic images are with Sara.
 
-**Potential risks (not confirmed problems):** Node 24 locally vs Node 22 in CI/containers; actor headers to the
+**Potential risks (not confirmed problems):** actor headers to the
 document service are trusted on the strength of mTLS alone (IMP-24); bulk-access alert's fixed threshold misses
 slower scraping (TC-SIEM-005 limitation); the Jest 29 dependency chain carries moderate advisories.
 
@@ -384,32 +388,17 @@ slower scraping (TC-SIEM-005 limitation); the Jest 29 dependency chain carries m
 
 ## K. Immediate next steps
 
-**1. Next task: S4 – Mechanic onboarding & admin verification, backend first** (same backend-first pattern
-used for S2 and S3). All its backend dependencies are Tested (S2 auth, S3 storage patterns, S3A document
-service). RC-04 is decided in the register (ID front/back or licence, selfie, optional proof; 10 MB; 6 files;
-checklist and fixed reasons; 3 resubmissions).
+Updated 2026-12-12. Until 17 Dec: demo first; 18 – 23 Dec: fixes and documentation only.
 
-- **Requirements:** F-04, F-05, F-19 (A-02 – A-04), US-002, US-011, US-013, US-014, US-015, US-043 (moved to S4
-  by register v3), NFR-013, SEC-63, PRO-03; S4 IT tasks 8 – 11 (`Implementation.md` §5.3 S4).
-- **Prerequisites to check first:** document service container running; read RC-04 values in
-  `docs/spec/Decisions_Register.pdf`; OQ-23 for how A-04 is exposed; consent text for selfies (OQ-24).
-- **Expected files:** new `backend/src/modules/verification/` (mechanic upload proxy via
-  `shared/document-client.ts`, verification status), `backend/src/modules/admin/routes.ts` (queue oldest first,
-  review, document view through the document service, approve/reject with required reason, user list/search),
-  writes to `MechanicDocument` and `AuditLog`, `config/business.ts` (RC-04 values), `shared/errors.ts`, `app.ts`;
-  possibly a migration for resubmission counters/rejection reasons; tests in `backend/tests/integration/`.
-- **Acceptance criteria:** mechanics upload only their own documents through the API → document service; a
-  document is visible only to admins via the API (never a direct link); Pending/Rejected mechanics are refused
-  on job APIs; approve/reject changes status, records reason and audit entry; integrity failure shows
-  `DOCUMENT_INTEGRITY_FAILED`; S4 acceptance list in `Implementation.md`.
-- **Tests that must pass:** TC-VER-001 – 017 (API parts), TC-ADM-001 – 004, TC-FILE-004, TC-DOC-015/016 where
-  applicable, plus the existing 136 + 32 tests and CI.
-
-**2. Parallel / still-open dependencies (do not skip):**
-- S2 app shell (Flutter G-01 – G-06, RTL, secure token storage, FCM) and React admin A-01 – needed before any
-  S3/S4 screen can be finished.
-- Team reviews: IMP-19 – 29 (open items 9, 11), placeholder prices, Firebase project.
-- S1A lab when the Proxmox host is available; then S3A lab parts (open item 12).
+1. **Firebase (Aml, by 15 Dec):** project ID, Web API key, two Egyptian test numbers with codes → `.env`
+   (`OTP_PROVIDER=firebase`, see `docs/DEMO.md`); run `npm run smoke` once against the real project.
+2. **Push and check CI** on the new workflow (Node 24, compose stack).
+3. **Team rehearsal** of `docs/DEMO.md` on a second laptop from a fresh clone (`npm run up`, `npm run smoke`).
+4. **Reviews:** IMP-19 vehicle list; SEC-67 entries (Sara); placeholder prices (Shaimaa).
+5. **Report (Milestone 7, 24 Dec):** use `docs/ARCHITECTURE.md`, the test records in `docs/PROGRESS.md` and the
+   smoke output as evidence.
+6. **After 28 Dec:** S1A lab (host 10 Jan, done 31 Jan), Express 5 migration, then the app screens and the
+   remaining sprints in the order of the re-plan.
 
 ---
 

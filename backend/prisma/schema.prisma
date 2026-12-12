@@ -35,7 +35,6 @@ enum AccountStatus {
 enum AuthProvider {
   PHONE
   GOOGLE
-  APPLE
 }
 
 enum Language {
@@ -114,42 +113,44 @@ enum ConsentPurpose {
 }
 
 /// 1. User – one role per account (BR-01); verified phone unique (BR-02, RC-01).
-/// phone is null only for a Google/Apple customer before the one-time phone OTP (RC-01, SD-02);
+/// phone is null only for a Google customer before the one-time phone OTP (RC-01, SD-02);
 /// such an account can do nothing except verify its phone.
 model User {
-  id              String        @id @default(uuid()) @db.Uuid
-  role            Role
-  phone           String?       @unique // E.164, Egyptian mobile only in v1 (GAP-31)
-  firebaseUid     String?       @unique @db.VarChar(128) // Google / Apple identity (RC-01)
-  phoneVerifiedAt DateTime?
-  email           String?       @unique
-  passwordHash    String?
-  authProvider    AuthProvider  @default(PHONE)
-  firstName       String        @db.VarChar(50)
-  lastName        String        @db.VarChar(50)
-  language        Language      @default(ar)
-  photoRef        String?
-  accountStatus   AccountStatus @default(ACTIVE)
-  adminLevel      AdminLevel?
-  mfaSecret       String? // TOTP secret for admins (SD-04)
-  tokenVersion    Int           @default(0) // bump to revoke every session (SEC-09)
-  lastLoginAt     DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id               String        @id @default(uuid()) @db.Uuid
+  role             Role
+  phone            String?       @unique // E.164, Egyptian mobile only in v1 (GAP-31)
+  firebaseUid      String?       @unique @db.VarChar(128) // Google identity (RC-01)
+  phoneVerifiedAt  DateTime?
+  email            String?       @unique
+  passwordHash     String?
+  authProvider     AuthProvider  @default(PHONE)
+  firstName        String        @db.VarChar(50)
+  lastName         String        @db.VarChar(50)
+  language         Language      @default(ar)
+  photoRef         String?
+  accountStatus    AccountStatus @default(ACTIVE)
+  adminLevel       AdminLevel?
+  mfaSecret        String? // TOTP secret for admins (SD-04)
+  mfaRecoveryCodes String[]      @default([]) // keyed SHA-256 of one-time recovery codes (IMP-08)
+  tokenVersion     Int           @default(0) // bump to revoke every session (SEC-09)
+  lastLoginAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  consents          Consent[]
-  deviceTokens      DeviceToken[]
-  refreshTokens     RefreshToken[]
-  vehicles          Vehicle[]
-  mechanicProfile   MechanicProfile?
-  requests          ServiceRequest[]  @relation("CustomerRequests")
-  assignedRequests  ServiceRequest[]  @relation("AssignedRequests")
-  offers            RequestOffer[]
-  messages          ChatMessage[]
-  reviewsWritten    Review[]          @relation("ReviewAuthor")
-  reviewsReceived   Review[]          @relation("ReviewMechanic")
-  reports           Report[]
-  partOrders        PartOrderRequest[]
+  consents         Consent[]
+  deviceTokens     DeviceToken[]
+  refreshTokens    RefreshToken[]
+  vehicles         Vehicle[]
+  mechanicProfile  MechanicProfile?
+  requests         ServiceRequest[]   @relation("CustomerRequests")
+  assignedRequests ServiceRequest[]   @relation("AssignedRequests")
+  offers           RequestOffer[]
+  messages         ChatMessage[]
+  reviewsWritten   Review[]           @relation("ReviewAuthor")
+  reviewsReceived  Review[]           @relation("ReviewMechanic")
+  reports          Report[]
+  partOrders       PartOrderRequest[]
+  vendor           Vendor?
 
   @@map("users")
 }
@@ -184,16 +185,16 @@ model DeviceToken {
 
 /// Technical: refresh tokens, rotated on every use; reuse of a rotated token revokes the family (SEC-09).
 model RefreshToken {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @db.Uuid
-  familyId   String    @db.Uuid
-  tokenHash  String    @unique
-  audience   String    @db.VarChar(20)
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  rotatedAt  DateTime?
-  createdAt  DateTime  @default(now())
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  familyId  String    @db.Uuid
+  tokenHash String    @unique
+  audience  String    @db.VarChar(20)
+  expiresAt DateTime
+  revokedAt DateTime?
+  rotatedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([familyId])
@@ -202,15 +203,15 @@ model RefreshToken {
 
 /// 4. Vehicle – soft-deleted so history stays meaningful (GAP-16); requests keep a snapshot.
 model Vehicle {
-  id        String    @id @default(uuid()) @db.Uuid
-  ownerId   String    @db.Uuid
-  make      String    @db.VarChar(40)
-  model     String    @db.VarChar(40)
-  year      Int       @db.SmallInt
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id        String           @id @default(uuid()) @db.Uuid
+  ownerId   String           @db.Uuid
+  make      String           @db.VarChar(40)
+  model     String           @db.VarChar(40)
+  year      Int              @db.SmallInt
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
   deletedAt DateTime?
-  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner     User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   requests  ServiceRequest[]
 
   @@index([ownerId])
@@ -219,25 +220,25 @@ model Vehicle {
 
 /// 5. MechanicProfile – verification, expertise, availability, location, reputation.
 model MechanicProfile {
-  userId             String             @id @db.Uuid
-  verificationStatus VerificationStatus @default(PENDING)
-  rejectionReason    String?            @db.VarChar(300)
-  resubmissionCount  Int                @default(0)
+  userId             String              @id @db.Uuid
+  verificationStatus VerificationStatus  @default(PENDING)
+  rejectionReason    String?             @db.VarChar(300)
+  resubmissionCount  Int                 @default(0)
   submittedAt        DateTime?
   decidedAt          DateTime?
-  carMakes           String[]           @default([])
-  roadsideOptIn      Boolean            @default(false)
-  isAvailable        Boolean            @default(false)
-  currentLat         Decimal?           @db.Decimal(9, 6)
-  currentLng         Decimal?           @db.Decimal(9, 6)
+  carMakes           String[]            @default([])
+  roadsideOptIn      Boolean             @default(false)
+  isAvailable        Boolean             @default(false)
+  currentLat         Decimal?            @db.Decimal(9, 6)
+  currentLng         Decimal?            @db.Decimal(9, 6)
   locationUpdatedAt  DateTime?
-  ratingsCount       Int                @default(0)
-  avgRating          Decimal?           @db.Decimal(3, 2) // null = unrated (shown as 5.0, never averaged)
-  completedCount     Int                @default(0)
+  ratingsCount       Int                 @default(0)
+  avgRating          Decimal?            @db.Decimal(3, 2) // null = unrated (shown as 5.0, never averaged)
+  completedCount     Int                 @default(0)
   lastAssignedAt     DateTime?
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   expertise          MechanicExpertise[]
   documents          MechanicDocument[]
 
@@ -277,14 +278,14 @@ model MechanicDocument {
 
 /// 7. ServiceType – catalogue incl. emergency types and price range (RC-14, v3).
 model ServiceType {
-  id          String   @id @default(uuid()) @db.Uuid
-  code        String   @unique @db.VarChar(40)
-  nameAr      String   @db.VarChar(80)
-  nameEn      String   @db.VarChar(80)
-  isEmergency Boolean  @default(false)
+  id          String              @id @default(uuid()) @db.Uuid
+  code        String              @unique @db.VarChar(40)
+  nameAr      String              @db.VarChar(80)
+  nameEn      String              @db.VarChar(80)
+  isEmergency Boolean             @default(false)
   priceMinEgp Int
   priceMaxEgp Int
-  active      Boolean  @default(true)
+  active      Boolean             @default(true)
   expertise   MechanicExpertise[]
   requests    ServiceRequest[]
 
@@ -392,6 +393,7 @@ model Part {
   category      String              @db.VarChar(60)
   compatibility PartCompatibility[]
   orders        PartOrderRequest[]
+  listings      Listing[]
 
   @@map("parts")
 }
@@ -491,4 +493,51 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([action, createdAt])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------- Vendor (Revision 4, M12)
+// PoC subset for the 17 Dec demo (IMP-35): Vendor and Listing, with buyer-side browsing filtered by the
+// customer's car. Vendor sign-up, documents (VendorDocument), orders and ratings (VendorReview) follow in
+// S11 / S11A.
+enum VendorStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+model Vendor {
+  id                   String       @id @default(uuid()) @db.Uuid
+  userId               String       @unique @db.Uuid
+  legalName            String       @db.VarChar(120)
+  commercialRegisterNo String?      @db.VarChar(40)
+  taxCardNo            String?      @db.VarChar(40)
+  address              String?      @db.VarChar(200)
+  district             String?      @db.VarChar(60)
+  status               VendorStatus @default(PENDING)
+  rejectionReason      String?      @db.VarChar(300)
+  avgRating            Decimal?     @db.Decimal(3, 2)
+  createdAt            DateTime     @default(now())
+  user                 User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listings             Listing[]
+
+  @@map("vendors")
+}
+
+model Listing {
+  id         String   @id @default(uuid()) @db.Uuid
+  vendorId   String   @db.Uuid
+  partId     String   @db.Uuid
+  brand      String?  @db.VarChar(60)
+  partNumber String?  @db.VarChar(60)
+  condition  String   @default("new") @db.VarChar(20)
+  priceEgp   Int
+  stock      Int      @default(0)
+  active     Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+  vendor     Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  part       Part     @relation(fields: [partId], references: [id])
+
+  @@index([partId, active])
+  @@map("listings")
 }
