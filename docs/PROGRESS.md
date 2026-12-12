@@ -24,11 +24,11 @@ Last updated: 2026-12-12 (team decisions, local Docker stack, Proof-of-Concept f
 | 13 | Test-data register (SEC-67): add the synthetic images used by the AI worker tests and the demo seed (`ai-worker/tests`, `backend/prisma/seed.ts`, `backend/scripts/smoke.ts`) | SEC-67 | **Sara** | Open |
 | 14 | Dependency advisories accepted (IMP-14) – review by **2027-01-31** | SEC-30 | **Rana** | Open |
 | 15 | Lab host (Proxmox) ready by **2027-01-10**; S1A complete by **2027-01-31**. Key custodians: Rana and Shaimaa (IMP-28) | S1A | Whole team | Open |
-| 16 | Alignment with the Master Prompt (`docs/ALIGNMENT_AUDIT.md`, branch `alignment/master-prompt`): owner accepts the report | Start of app work | Owner | Open |
-| 17 | AL-07 default vehicle for C-12 (INC-09): schema flag by migration, or client-side | S3 / S8 | Team | Open |
+| 16 | Alignment with the Master Prompt (`docs/ALIGNMENT_AUDIT.md`): owner accepts the report | Start of app work | Owner | Done (accepted 2026-12-12) |
+| 17 | AL-07 default vehicle for C-12 (INC-09): **decided** – schema flag by a new migration in S3 | S3 / S8 | Owner | Decided (build in S3) |
 | 18 | AL-11 app work in parallel with the Milestone 7 / 8 report (demo stays on tag `milestone-6-demo`) | Phase 4 timing | Team | Open |
 | 19 | IMP-37 (Flutter libraries) and IMP-39 (React web stack): Proposed; IMP-38 Withdrawn | S2 | Team | Open |
-| 20 | `gh auth login` (pull requests) and the Android phone visible to `adb` (manual checks) | Quality gate | Owner | Open |
+| 20 | `gh auth login` (pull requests); Android phone (Galaxy A17) visible to `adb` – done 2026-12-12 | Quality gate | Owner | Open (gh login) |
 
 ## Sprint board – work in execution order (re-ordered 2026-12-12)
 

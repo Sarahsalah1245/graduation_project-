@@ -459,10 +459,10 @@ npm run reset       # stop and DELETE local data, then start fresh
 **Unresolved business decisions (Pending):**
 - IMP-19 (vehicle list).
 - IMP-37 (Flutter libraries the register leaves open) and IMP-39 (React web libraries): Proposed. Flutter state management is fixed by register TD-04 (Provider + ChangeNotifier, Drift offline queue). IMP-38 (vendor in Flutter web) is **Withdrawn**: the Vendor Portal stays React (owner decision 2026-12-12).
-- AL-07: the default vehicle that C-12 shows (INC-09) has no field in the schema: add a flag by migration or keep it client-side (team).
+- AL-07 **decided** (owner, 2026-12-12): the default vehicle C-12 shows (INC-09) gets a schema flag through a new migration in S3.
 - AL-11: the team confirms app work runs in parallel with the Milestone 7 / 8 report (the demo stays on tag `milestone-6-demo`).
 - Figma gaps: no frames for G-01 – G-06 and several C/M/A/V screens; C-12 frame still "decision-gated" and the customer tab bar differs from register IA-01 (list in `mobile/docs/screen-map.md`).
-- Owner access still needed: `gh auth login` (pull requests) and the Android phone visible to `adb`.
+- Owner access still needed: `gh auth login` (pull requests). The Android phone (Galaxy A17, Android 17) is connected and seen by `adb`.
 - Whether the 28 Dec defense is the "final demo" that may use paid SMS, and the supervisor's approval of the capped SMS budget (register TD-12 / conflict 6).
 - Final retention values: RC-15 is "pending L-05/L-08" in the register; the written legal answers are not in the repository.
 - Whether the fixes in section K (smoke Firebase path, freshness, start-up coupling) may go in before 17 Dec.

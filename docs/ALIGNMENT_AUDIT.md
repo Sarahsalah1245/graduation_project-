@@ -18,7 +18,7 @@ The original IA, User Stories, Features Specification and SRS are **not in the r
 - the register text (extracted from the PDF);
 - the Figma file `8LRJr1CFforcN0jiD9GtHL`, read through the Figma connector (pages, frames, variables, components).
 
-**Owner decisions taken on 2026-12-12 (this audit):**
+**Owner decisions taken on 2026-12-12 (this audit; report accepted by the owner the same day):**
 1. The new Figma file is the visual reference.
 2. Flutter state management follows register **TD-04**: Provider + ChangeNotifier, with Drift for the offline queue.
 3. The Vendor Portal stays **React + TypeScript**; IMP-38 (vendor in Flutter web) is **Withdrawn**.
@@ -45,7 +45,7 @@ The original IA, User Stories, Features Specification and SRS are **not in the r
 | AL-04 | Visual identity | §7: Emerald `#087F5B`, Cairo / Inter, red only for emergency | My plan: blue `#1F4E8C` | Second identity | Emerald tokens from the Figma variables; blue removed | No (already approved) | Aligned (after fix) |
 | AL-05 | Customer navigation | Register IA-01: Home, My Requests, Parts, Account | Figma C-01 `12:2`: Home, My Requests, My Cars (سياراتي), Account | Figma differs from the register | Register tabs; vehicles from Account and the vehicle gate; report the Figma difference to the designer | **Decided by owner 12 Dec** | Aligned (after fix) |
 | AL-06 | Emergency screen | §0 / §10: INC-09 decided (default vehicle as one changeable line, one tap + one confirmation) | Figma C-12 `16:72` "Decision-gated" with a block notice and a disabled submit; flow board "Emergency (decision-gated)" | Figma predates the INC-09 decision | Build C-12 to INC-09 using the Figma layout without the block notice; tell the designer | No (register decided) | Mismatch (Figma) |
-| AL-07 | Default vehicle | §10: C-12 uses the customer's default vehicle | `Vehicle` model has no default flag; `POST /v1/requests/emergency` takes a `vehicleId` | No server notion of "default" | S3: add a default-vehicle flag by migration (one per customer, first vehicle by default, changeable on C-15). Alternative: client-side "most recent" | **Yes – small schema choice (team)** | Missing |
+| AL-07 | Default vehicle | §10: C-12 uses the customer's default vehicle | `Vehicle` model has no default flag; `POST /v1/requests/emergency` takes a `vehicleId` | No server notion of "default" | **Decided by owner 2026-12-12:** a default-vehicle flag added by a new Prisma migration in S3 (exactly one default per customer, enforced by a partial unique index; the first vehicle becomes the default; changeable on C-15; deleting the default promotes another; `fenak_app` grants unchanged) | Decided | Missing (scheduled S3) |
 | AL-08 | Vendor registration | §9 V-01: password + OTP, role `vendor` | `POST /v1/auth/register` accepts `customer \| mechanic` only (comment: vendors register through the vendor portal, S11) | Not yet built | Add in S11 with the React portal, not in S2 | No | Missing (scheduled S11) |
 | AL-09 | Matching wording | §0: 0.3 distance / 0.4 expertise / 0.3 rating | `Handoff.md` said "0.4 rating / 0.3 expertise"; code was right | Doc error | Fixed in `Handoff.md` | No | Aligned (after fix) |
 | AL-10 | Phase order | §13: sprint order S2 → S3 → S4 / S4A → S5 / S6 → S7 → S8 → S9 → … | My plan: role-based phases 1 – 9 (vendor early, emergency before lifecycle) | Order differs | Use §13 (section H) | No | Aligned (after fix) |
@@ -218,7 +218,7 @@ Every phase is a vertical slice: backend + Flutter + React for that sprint → s
 |---|---|---|---|
 | 0 | – | Design system in Flutter (`mobile/lib/core/theme`, `core/widgets`, Provider MVVM skeleton) and the style-guide screen + G-01, G-05, C-01 in AR / EN on the phone | **Stop for the owner's one-time approval of the look**; the phone must be visible to `adb`; `gh auth login` |
 | 1 | S2 | G-01 – G-06, role-gate routing from `next`, C-17 / M-10, logout, DEV OTP banner; React workspace `web/` with shared UI, A-01 login + MFA, A-02 shell | – |
-| 2 | S3 | C-15, C-16, registration → C-16, vehicle gate, default vehicle (AL-07) | AL-07 decision |
+| 2 | S3 | C-15, C-16, registration → C-16, vehicle gate, default-vehicle flag (AL-07, decided) | – |
 | 3 | S4 + S4A | M-01, M-02, `verification:decided`; A-03, A-04 with the AI findings panel; A-05 list / search (US-043) | – |
 | 4 | S5 + S6 | M-08 (emergency opt-in), M-03 availability and location; C-02 → C-07; M-04; C-06 endpoint | Maps key optional (fallback picker) |
 | 5 | S7 | lifecycle + StatusHistory + `request:status`, cancel, C-08, M-05, device tokens, basic chat C-09 / M-06 | real FCM waits for Firebase |
@@ -234,7 +234,6 @@ Every phase is a vertical slice: backend + Flutter + React for that sprint → s
 | 15 | S13 | final integration | – |
 
 **Decisions still needed from the owner or team:**
-- **AL-07:** add a default-vehicle flag to the schema, or keep "default" client-side.
 - **AL-11:** the team confirms app work runs in parallel with the Milestone 7 / 8 report.
 - **IMP-37 and IMP-39** package lists (Proposed).
 - The Firebase hold.

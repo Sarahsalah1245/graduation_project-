@@ -13,7 +13,7 @@ This plan replaces the first Step 0 draft. The full alignment, conflict register
 | Item | Result (2026-12-12) |
 |---|---|
 | Flutter | 3.50.3 stable, Dart 3.14.3; Android toolchain (SDK 36.1.0, licences accepted) ✓; Chrome ✓ |
-| Android phone over USB | **Not visible to `adb` yet.** Unlock it, choose "File transfer", and accept "Allow USB debugging". Then `adb reverse tcp:8080 tcp:8080` |
+| Android phone over USB | Samsung Galaxy A17 (`SM-A176B`, Android 17 / API 37) seen by `adb` and `flutter devices`; `adb reverse tcp:8080 tcp:8080` active |
 | Emulator | Not used (owner's decision) |
 | Node / npm | Node 24 (repository standard) for the React apps |
 | GitHub CLI | `gh` 2.106.1 installed; **`gh auth login` pending** (owner signs in from their own terminal) |
@@ -41,7 +41,7 @@ The real endpoints are listed in `Handoff.md` §F and checked in `docs/ALIGNMENT
 | Sprint | Missing (backend) |
 |---|---|
 | S2 | none for the app shell. API reference doc started (`docs/API.md`) |
-| S3 | default vehicle (AL-07: decision needed, then a migration + `fenak_app` grants) |
+| S3 | default-vehicle flag (AL-07 decided: new migration, one default per customer, first vehicle is default, set from C-15) |
 | S4 + S4A | admin user list / search (US-043, A-05 list) |
 | S5 + S6 | mechanic profile read for C-06 (no exact location) |
 | S7 | status transitions with StatusHistory + `request:status`, customer cancel (before ON_THE_WAY), `GET /v1/requests`, `GET /v1/jobs`, basic text chat (after acceptance, 30-day retention, hold on report / dispute) |
@@ -98,7 +98,6 @@ Section H of `docs/ALIGNMENT_AUDIT.md`, in the Master §13 sprint order:
 
 ## 7. Open points for the owner / team
 
-- **AL-07:** the default vehicle needs a schema flag, or stays client-side.
 - **AL-11:** the team confirms app work in parallel with the Milestone 7 / 8 report. The demo stays on `milestone-6-demo`.
 - IMP-37 and IMP-39 package lists.
 - The Firebase test numbers stay on hold (Aml's keys, due 15 Dec).
