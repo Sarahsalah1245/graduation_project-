@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fenak splash logo: the Flutter logo shape (geometry from the Flutter SDK, painting/flutter_logo.dart)
+     in Fenak greens, the same colours as the launcher icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="120dp" android:height="120dp"
+    android:viewportWidth="202" android:viewportHeight="202">
+    <group android:translateX="18" android:translateY="0">
+        <path android:fillColor="#3DB88B" android:pathData="M37.7,128.9 L9.8,101 L100.4,10.4 L156.2,10.4 Z"/>
+        <path android:fillColor="#3DB88B" android:pathData="M156.2,94 L100.4,94 L78.5,115.9 L106.4,143.8 Z"/>
+        <path android:fillColor="#066A4B" android:pathData="M79.5,170.7 L100.4,191.6 L156.2,191.6 L107.4,142.8 Z"/>
+        <path android:fillColor="#0F9A6C" android:pathData="M51.63,142.82 L79.49,114.96 L107.35,142.82 L79.49,170.68 Z"/>
+        <path android:pathData="M79.5,170.7 L120.9,156.4 L107.4,142.8 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear"
+                    android:startX="125.17" android:startY="152.28"
+                    android:endX="80.83" android:endY="158.53"
+                    android:startColor="#00003D2A" android:endColor="#66003D2A"/>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

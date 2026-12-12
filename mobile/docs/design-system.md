@@ -58,3 +58,9 @@ Owner decision 2026-12-12: all screens approved. Launcher icon: Flutter's defaul
 background are kept; only its blues are recoloured to Fenak greens (light `#3DB88B`, mid `#0F9A6C`,
 dark `#066A4B` = brand pressed), per pixel so edges and the shadow stay smooth
 (`android/app/src/main/res/mipmap-*/ic_launcher.png`; phone view `docs/screenshots/design-approval/07_launcher_icon_phone.png`).
+
+Splash (owner request 2026-12-12): the same green logo centred on the app background `#F7F9F8`, light in both
+system modes. Android 12+ uses the system splash (`res/values-v31/styles.xml`, `res/values-night-v31/styles.xml`,
+`res/drawable/splash_logo_android12.xml`); older versions use `res/drawable*/launch_background.xml` with
+`res/drawable/splash_logo.xml`. The logo is a vector built from the Flutter SDK's own logo geometry
+(`painting/flutter_logo.dart`), so it stays sharp. Phone view: `docs/screenshots/design-approval/08_splash.png`.
