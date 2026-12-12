@@ -9,10 +9,11 @@ differences.
 
 ```mermaid
 flowchart LR
-  subgraph Clients["Clients (demo: scripts / Postman; apps come after the defense)"]
-    CUST["Customer app<br/>(Android, Flutter – planned)"]
-    MECH["Mechanic app<br/>(Android, Flutter – planned)"]
-    ADMIN["Admin panel<br/>(web – planned)"]
+  subgraph Clients["Clients (demo: scripts / Postman; apps planned, docs/ALIGNMENT_AUDIT.md §H)"]
+    CUST["Customer app<br/>(Android, Flutter, MVVM + Provider – planned)"]
+    MECH["Mechanic app<br/>(same Flutter codebase – planned)"]
+    ADMIN["Admin Dashboard<br/>(React + TypeScript, web/admin – planned)"]
+    VEND["Vendor Portal<br/>(React + TypeScript, web/vendor – planned)"]
   end
   FB["Firebase Auth<br/>phone OTP (test numbers), Google"]
 
@@ -43,6 +44,7 @@ flowchart LR
 
   CUST & MECH -- "HTTPS + Socket.IO" --> NGINX
   ADMIN -- "HTTPS, cookies + CSRF, MFA" --> NGINX
+  VEND -- "HTTPS, /v1/vendor/* (planned, S11)" --> NGINX
   CUST & MECH -. "OTP / Google sign-in" .-> FB
   NGINX --> API
   API -. "verify ID token (Google public keys)" .-> FB
