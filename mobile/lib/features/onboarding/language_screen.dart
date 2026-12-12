@@ -55,7 +55,12 @@ class LanguageScreen extends StatelessWidget {
                     onTap: () => controller.setLocale(LocaleController.english),
                   ),
                   const Spacer(flex: 2),
-                  FenakButton(label: l10n.continueLabel, size: FenakButtonSize.large, onPressed: onContinue ?? () {}),
+                  FenakButton(
+                    key: const Key('lang-continue'),
+                    label: l10n.continueLabel,
+                    size: FenakButtonSize.large,
+                    onPressed: onContinue ?? () {},
+                  ),
                 ],
               ),
             ),

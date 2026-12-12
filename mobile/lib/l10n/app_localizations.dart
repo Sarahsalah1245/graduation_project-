@@ -676,6 +676,528 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch to Arabic'**
   String get switchLanguage;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @nextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextLabel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Car trouble? Fenak is here'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified mechanics, roadside help and spare parts in Cairo and Giza.'**
+  String get welcomeBody;
+
+  /// No description provided for @haveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account?'**
+  String get haveAccount;
+
+  /// No description provided for @registerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account'**
+  String get registerTitle;
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String stepOf(int step, int total);
+
+  /// No description provided for @roleQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How will you use Fenak?'**
+  String get roleQuestion;
+
+  /// No description provided for @roleCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'I need help with my car'**
+  String get roleCustomer;
+
+  /// No description provided for @roleCustomerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a mechanic, roadside help or spare parts.'**
+  String get roleCustomerBody;
+
+  /// No description provided for @roleMechanic.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m a mechanic'**
+  String get roleMechanic;
+
+  /// No description provided for @roleMechanicBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get jobs near you once your documents are verified.'**
+  String get roleMechanicBody;
+
+  /// No description provided for @roleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose one option.'**
+  String get roleRequired;
+
+  /// No description provided for @detailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your details'**
+  String get detailsTitle;
+
+  /// No description provided for @firstNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get firstNameLabel;
+
+  /// No description provided for @lastNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get lastNameLabel;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name.'**
+  String get nameRequired;
+
+  /// No description provided for @newPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a password'**
+  String get newPasswordLabel;
+
+  /// No description provided for @passwordRule.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters. Avoid common passwords.'**
+  String get passwordRule;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters.'**
+  String get passwordTooShort;
+
+  /// No description provided for @ageConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I confirm I am 18 or older.'**
+  String get ageConfirm;
+
+  /// No description provided for @ageRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'You must be 18 or older to use Fenak.'**
+  String get ageRequired;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your privacy'**
+  String get consentTitle;
+
+  /// No description provided for @consentIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you continue, here is how Fenak uses your data:'**
+  String get consentIntro;
+
+  /// No description provided for @consentPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name and phone number are used for your account and shown to the other side of a job.'**
+  String get consentPoint1;
+
+  /// No description provided for @consentPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location is used only while you request or do a job. We ask for permission when it is first needed.'**
+  String get consentPoint2;
+
+  /// No description provided for @consentPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Mechanics\' documents are stored encrypted and seen only by the review team.'**
+  String get consentPoint3;
+
+  /// No description provided for @consentPoint4.
+  ///
+  /// In en, this message translates to:
+  /// **'You can see the notice you accepted and ask for your data in your account settings.'**
+  String get consentPoint4;
+
+  /// No description provided for @consentVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy notice version {version}'**
+  String consentVersion(String version);
+
+  /// No description provided for @consentAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read and accept the privacy notice.'**
+  String get consentAccept;
+
+  /// No description provided for @consentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the privacy notice to continue.'**
+  String get consentRequired;
+
+  /// No description provided for @otpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get otpTitle;
+
+  /// No description provided for @otpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a 6-digit code to {phone}.'**
+  String otpSubtitle(String phone);
+
+  /// No description provided for @otpLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get otpLabel;
+
+  /// No description provided for @otpInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 6 digits.'**
+  String get otpInvalid;
+
+  /// No description provided for @otpWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not correct. Try again.'**
+  String get otpWrong;
+
+  /// No description provided for @otpResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a new code'**
+  String get otpResend;
+
+  /// No description provided for @otpResent.
+  ///
+  /// In en, this message translates to:
+  /// **'A new code was sent.'**
+  String get otpResent;
+
+  /// No description provided for @devOtpCode.
+  ///
+  /// In en, this message translates to:
+  /// **'DEV OTP: no SMS is sent. Use code {code}.'**
+  String devOtpCode(String code);
+
+  /// No description provided for @otpUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone verification is not available in this build yet.'**
+  String get otpUnavailable;
+
+  /// No description provided for @createAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccountButton;
+
+  /// No description provided for @googleProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your account'**
+  String get googleProfileTitle;
+
+  /// No description provided for @googleProfileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Google accounts are for customers. Mechanics register with a phone number.'**
+  String get googleProfileBody;
+
+  /// No description provided for @googleUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is not available in this build yet.'**
+  String get googleUnavailable;
+
+  /// No description provided for @devGoogleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'DEV: simulated Google account for this phone.'**
+  String get devGoogleNote;
+
+  /// No description provided for @phoneVerifyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your phone number'**
+  String get phoneVerifyTitle;
+
+  /// No description provided for @phoneVerifyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We confirm a phone number once, so mechanics can reach you during a job.'**
+  String get phoneVerifyBody;
+
+  /// No description provided for @sendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get sendCode;
+
+  /// No description provided for @verifyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verifyButton;
+
+  /// No description provided for @resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get resetTitle;
+
+  /// No description provided for @resetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your phone number. We\'ll send a code to confirm it\'s you.'**
+  String get resetBody;
+
+  /// No description provided for @resetNewPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password'**
+  String get resetNewPasswordTitle;
+
+  /// No description provided for @resetSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save new password'**
+  String get resetSubmit;
+
+  /// No description provided for @resetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. You were signed out on all devices. Log in with your new password.'**
+  String get resetDone;
+
+  /// No description provided for @useGoogleSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'This account uses Google. Use “Continue with Google” to log in.'**
+  String get useGoogleSignIn;
+
+  /// No description provided for @addVehicleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your car'**
+  String get addVehicleTitle;
+
+  /// No description provided for @addVehicleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fenak needs your car\'s make, model and year to find the right mechanic and parts.'**
+  String get addVehicleBody;
+
+  /// No description provided for @addVehicleSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding a car arrives in the next update.'**
+  String get addVehicleSoon;
+
+  /// No description provided for @mechanicPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is being reviewed'**
+  String get mechanicPendingTitle;
+
+  /// No description provided for @mechanicPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your documents. You start getting jobs once they are verified.'**
+  String get mechanicPendingBody;
+
+  /// No description provided for @mechanicRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your documents need changes'**
+  String get mechanicRejectedTitle;
+
+  /// No description provided for @mechanicRejectedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason: {reason}'**
+  String mechanicRejectedReason(String reason);
+
+  /// No description provided for @mechanicDocsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Document upload arrives in the next update.'**
+  String get mechanicDocsSoon;
+
+  /// No description provided for @tabJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs'**
+  String get tabJobs;
+
+  /// No description provided for @tabProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get tabProfile;
+
+  /// No description provided for @jobsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No jobs yet'**
+  String get jobsEmptyTitle;
+
+  /// No description provided for @jobsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on availability to receive jobs. This arrives in a later update.'**
+  String get jobsEmptyBody;
+
+  /// No description provided for @publicProfileSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Your public profile arrives in a later update.'**
+  String get publicProfileSoon;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountTitle;
+
+  /// No description provided for @profileSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileSection;
+
+  /// No description provided for @editName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name'**
+  String get editName;
+
+  /// No description provided for @photoSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo: arrives in a later update.'**
+  String get photoSoon;
+
+  /// No description provided for @settingsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsSection;
+
+  /// No description provided for @languageSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageSetting;
+
+  /// No description provided for @privacySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get privacySection;
+
+  /// No description provided for @privacyAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Notice {version}, accepted on {date}'**
+  String privacyAccepted(String version, String date);
+
+  /// No description provided for @reconsentNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a new privacy notice for you to review.'**
+  String get reconsentNeeded;
+
+  /// No description provided for @verificationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification'**
+  String get verificationLabel;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs changes'**
+  String get statusRejected;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get logout;
+
+  /// No description provided for @logoutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get logoutConfirmTitle;
+
+  /// No description provided for @logoutConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll need your phone number and password to log in again.'**
+  String get logoutConfirmBody;
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Fenak'**
+  String get updateTitle;
+
+  /// No description provided for @updateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version is no longer supported. Install the latest version to continue.'**
+  String get updateBody;
+
+  /// No description provided for @networkError.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to Fenak. Check your internet and try again.'**
+  String get networkError;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
