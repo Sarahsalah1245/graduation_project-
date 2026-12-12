@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Fenak launcher mark: Inter Bold "F" (the in-app wordmark font) and a dot. Generated; see mobile/docs/design-system.md. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#000000" android:pathData="M38.73 69.00V39.00H58.47V44.09H44.88V52.47H57.14V57.48H44.88V69.00Z"/>
-    <path android:fillColor="#000000" android:pathData="M60.87,65.80a3.2,3.2 0 1,0 6.40,0a3.2,3.2 0 1,0 -6.40,0z"/>
-</vector>

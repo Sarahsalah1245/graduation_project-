@@ -42,14 +42,6 @@ instances of the OFL variable fonts (licences in `assets/fonts/`).
 | `MapPreviewPlaceholder` (labelled, not live) | C-01 `12:14` | C-01, C-03, C-05 until a Maps key exists |
 | `LoadingView`, `MessageView`, `InfoBanner.offline`, `InfoBanner.devOtp` | — | all list and OTP screens |
 
-## Launcher icon
-
-Brand green `#087F5B` background with a white Inter Bold "F" and a dot (the in-app wordmark font), replacing
-Flutter's default blue icon (owner request 2026-12-12). Adaptive icon for Android 8+ with a monochrome layer
-for themed icons (`res/mipmap-anydpi-v26/ic_launcher.xml`, `res/drawable/ic_launcher_foreground.xml`,
-`res/drawable/ic_launcher_monochrome.xml`, `res/values/ic_launcher_colors.xml`) and PNG fallbacks in
-`res/mipmap-*/ic_launcher.png`. The vector path is the glyph outline taken from `assets/fonts/Inter-Bold.ttf`.
-
 ## Differences from the Figma draft (spec wins)
 
 - C-01 bottom navigation: Home, My requests, **Parts**, Account (register IA-01) instead of the draft's "My cars".
@@ -60,6 +52,6 @@ for themed icons (`res/mipmap-anydpi-v26/ic_launcher.xml`, `res/drawable/ic_laun
 ## Approval screenshots
 
 Golden images (Arabic and English): `test/goldens/` — `style_guide_*`, `g01_language_*`, `g05_login_*`,
-`c01_home_*`. Phone screenshots: `docs/screenshots/design-approval/` (07 = launcher icon).
+`c01_home_*`. Phone screenshots: `docs/screenshots/design-approval/`.
 
-Owner decision 2026-12-12: all screens approved; launcher icon changed from blue to brand green.
+Owner decision 2026-12-12: all screens approved. Launcher icon: a brand-green version was tried and the owner chose to keep Flutter's default icon for now.
