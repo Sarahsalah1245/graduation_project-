@@ -29,6 +29,8 @@ abstract final class FenakTypography {
       fontWeight: weight,
       color: color,
       height: 1.4,
+      // Figma uses normal tracking; extra letter spacing also breaks Arabic letter joins.
+      letterSpacing: 0,
     );
 
     return TextTheme(

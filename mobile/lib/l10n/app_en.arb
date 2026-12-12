@@ -69,6 +69,8 @@
   "noProviderTitle": "No mechanic available right now",
   "noProviderBody": "We'll keep searching nearby. You can also try again later.",
 
+  "distanceKm": "{km} km",
+  "@distanceKm": { "placeholders": { "km": { "type": "String" } } },
   "statusVerified": "Verified",
   "statusPending": "Pending review",
   "statusOnTheWay": "On the way",

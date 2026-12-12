@@ -91,26 +91,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             const SizedBox(height: FenakSpacing.xl),
             Semantics(header: true, child: Text(l10n.chooseService, style: text.titleMedium)),
             const SizedBox(height: FenakSpacing.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: ServiceTile(
-                    title: l10n.serviceRepairTitle,
-                    subtitle: l10n.serviceRepairSubtitle,
-                    icon: Icons.build_outlined,
-                    onTap: () => _notice(l10n.comingSoon),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: ServiceTile(
+                      title: l10n.serviceRepairTitle,
+                      subtitle: l10n.serviceRepairSubtitle,
+                      icon: Icons.build_outlined,
+                      onTap: () => _notice(l10n.comingSoon),
+                    ),
                   ),
-                ),
-                const SizedBox(width: FenakSpacing.md),
-                Expanded(
-                  child: ServiceTile(
-                    title: l10n.servicePartsTitle,
-                    subtitle: l10n.servicePartsSubtitle,
-                    icon: Icons.settings_outlined,
-                    onTap: () => _notice(l10n.comingSoon),
+                  const SizedBox(width: FenakSpacing.md),
+                  Expanded(
+                    child: ServiceTile(
+                      title: l10n.servicePartsTitle,
+                      subtitle: l10n.servicePartsSubtitle,
+                      icon: Icons.settings_outlined,
+                      onTap: () => _notice(l10n.comingSoon),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

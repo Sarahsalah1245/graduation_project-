@@ -69,25 +69,57 @@ class FenakConfirmationDialog extends StatelessWidget {
               const SizedBox(height: FenakSpacing.md),
               Text(body, style: theme.dialogTheme.contentTextStyle),
               const SizedBox(height: FenakSpacing.xl),
-              Row(
-                children: [
-                  Expanded(
-                    child: FenakButton(label: cancelLabel, onPressed: onCancel, variant: FenakButtonVariant.secondary),
-                  ),
-                  const SizedBox(width: FenakSpacing.sm),
-                  Expanded(
-                    child: FenakButton(
-                      label: confirmLabel,
-                      onPressed: onConfirm,
-                      variant: emergency ? FenakButtonVariant.emergency : FenakButtonVariant.primary,
-                    ),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cancel = FenakButton(
+                    label: cancelLabel,
+                    onPressed: onCancel,
+                    variant: FenakButtonVariant.secondary,
+                  );
+                  final confirm = FenakButton(
+                    label: confirmLabel,
+                    onPressed: onConfirm,
+                    variant: emergency ? FenakButtonVariant.emergency : FenakButtonVariant.primary,
+                  );
+                  // Side by side (Figma) when both labels fit; otherwise stacked with the action on top,
+                  // so a label is never cut off at large text sizes.
+                  final half = (constraints.maxWidth - FenakSpacing.sm) / 2;
+                  final fits = [cancelLabel, confirmLabel].every((l) => _labelWidth(context, l) <= half);
+                  if (fits) {
+                    return Row(
+                      children: [
+                        Expanded(child: cancel),
+                        const SizedBox(width: FenakSpacing.sm),
+                        Expanded(child: confirm),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      confirm,
+                      const SizedBox(height: FenakSpacing.sm),
+                      cancel,
+                    ],
+                  );
+                },
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// Width a medium button needs for [label]: text at the user's text scale plus 20 px padding each side.
+  static double _labelWidth(BuildContext context, String label) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: Theme.of(context).textTheme.labelLarge),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width + 40 + 2 * FenakSizes.borderThin;
+    painter.dispose();
+    return width;
   }
 }

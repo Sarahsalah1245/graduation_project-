@@ -473,6 +473,12 @@ abstract class AppLocalizations {
   /// **'We\'ll keep searching nearby. You can also try again later.'**
   String get noProviderBody;
 
+  /// No description provided for @distanceKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String distanceKm(String km);
+
   /// No description provided for @statusVerified.
   ///
   /// In en, this message translates to:

@@ -171,33 +171,36 @@ class _StyleGuideScreenState extends State<StyleGuideScreen> {
             l10n.sectionCards,
             Column(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: ServiceTile(
-                        title: l10n.serviceRepairTitle,
-                        subtitle: l10n.serviceRepairSubtitle,
-                        icon: Icons.build_outlined,
-                        onTap: () {},
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: ServiceTile(
+                          title: l10n.serviceRepairTitle,
+                          subtitle: l10n.serviceRepairSubtitle,
+                          icon: Icons.build_outlined,
+                          onTap: () {},
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: FenakSpacing.md),
-                    Expanded(
-                      child: ServiceTile(
-                        title: l10n.servicePartsTitle,
-                        subtitle: l10n.servicePartsSubtitle,
-                        icon: Icons.settings_outlined,
-                        onTap: () {},
+                      const SizedBox(width: FenakSpacing.md),
+                      Expanded(
+                        child: ServiceTile(
+                          title: l10n.servicePartsTitle,
+                          subtitle: l10n.servicePartsSubtitle,
+                          icon: Icons.settings_outlined,
+                          onTap: () {},
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: FenakSpacing.md),
                 // Synthetic sample data only.
                 ProviderCard(
                   name: 'Test Mechanic 01',
                   rating: 4.6,
-                  distanceLabel: '2.4 km',
+                  distanceLabel: l10n.distanceKm('2.4'),
                   statusLabel: l10n.statusVerified,
                   onTap: () {},
                 ),

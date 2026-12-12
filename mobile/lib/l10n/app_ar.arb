@@ -69,6 +69,7 @@
   "noProviderTitle": "مفيش ميكانيكي متاح دلوقتي",
   "noProviderBody": "هنفضل ندوّر قريب منك. وتقدر تحاول تاني بعدين.",
 
+  "distanceKm": "{km} كم",
   "statusVerified": "معتمد",
   "statusPending": "قيد المراجعة",
   "statusOnTheWay": "في الطريق",

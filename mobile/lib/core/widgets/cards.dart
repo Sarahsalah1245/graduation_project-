@@ -45,8 +45,9 @@ class ServiceTile extends StatelessWidget {
       button: true,
       label: '$title. $subtitle',
       excludeSemantics: true,
-      child: SizedBox(
-        height: FenakSizes.serviceTileHeight,
+      child: ConstrainedBox(
+        // Grows for long titles and large system font sizes instead of cutting text off.
+        constraints: const BoxConstraints(minHeight: FenakSizes.serviceTileHeight),
         child: FenakCard(
           onTap: onTap,
           padding: const EdgeInsetsDirectional.fromSTEB(FenakSpacing.md, 14, FenakSpacing.md, FenakSpacing.md),
@@ -58,8 +59,8 @@ class ServiceTile extends StatelessWidget {
                 decoration: const BoxDecoration(color: FenakColors.brandSubtle, shape: BoxShape.circle),
                 child: Icon(icon, size: 18, color: FenakColors.primary),
               ),
-              const Spacer(),
-              Text(title, style: text.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: FenakSpacing.lg),
+              Text(title, style: text.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
               Text(subtitle, style: FenakTypography.caption(context), maxLines: 1, overflow: TextOverflow.ellipsis),
             ],
           ),

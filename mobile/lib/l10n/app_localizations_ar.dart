@@ -202,6 +202,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noProviderBody => 'هنفضل ندوّر قريب منك. وتقدر تحاول تاني بعدين.';
 
   @override
+  String distanceKm(String km) {
+    return '$km كم';
+  }
+
+  @override
   String get statusVerified => 'معتمد';
 
   @override

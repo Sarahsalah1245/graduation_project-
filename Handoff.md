@@ -462,7 +462,8 @@ npm run reset       # stop and DELETE local data, then start fresh
 - AL-07 **decided** (owner, 2026-12-12): the default vehicle C-12 shows (INC-09) gets a schema flag through a new migration in S3.
 - AL-11: the team confirms app work runs in parallel with the Milestone 7 / 8 report (the demo stays on tag `milestone-6-demo`).
 - Figma gaps: no frames for G-01 – G-06 and several C/M/A/V screens; C-12 frame still "decision-gated" and the customer tab bar differs from register IA-01 (list in `mobile/docs/screen-map.md`).
-- Owner access still needed: `gh auth login` (pull requests). The Android phone (Galaxy A17, Android 17) is connected and seen by `adb`.
+- GitHub CLI is signed in (pull requests per phase). The Android phone (Galaxy A17, Android 17) is connected and seen by `adb`.
+- Design system built (branch `phase-00-s2-design-system`): `mobile/lib/core/theme`, `mobile/lib/core/widgets`, style guide, G-01, G-05, C-01 in Arabic and English; phone screenshots in `mobile/docs/screenshots/design-approval/`. **Waiting for the owner's look approval** before S2.
 - Whether the 28 Dec defense is the "final demo" that may use paid SMS, and the supervisor's approval of the capped SMS budget (register TD-12 / conflict 6).
 - Final retention values: RC-15 is "pending L-05/L-08" in the register; the written legal answers are not in the repository.
 - Whether the fixes in section K (smoke Firebase path, freshness, start-up coupling) may go in before 17 Dec.
@@ -495,7 +496,7 @@ configuration, so **ask the team before starting** (rule L).
 | 8 | P1 (24 / 28 Dec) | Milestone 7 report, Milestone 8 defense | – | – | – | report (outside the repo) | – | – | – |
 | 9 | P2 (January 2027) | **S1A** lab, then S2/S3A lab parts, Express 5 (IMP-10), IMP-14 review | S1A | MIT-01, MIT-02, SEC-39 – 47, TC-NET-* | Lab host 10 Jan | new `infra/lab-*` | Zones, firewall, VPN, edge, IDS, Wazuh | S1A acceptance list (`Implementation.md` §5.3) | TC-NET-*, TC-SIEM-* |
 | 10 | P2 (S3A lab / before any real user) | Retention jobs, legal holds, backups and a real restore test | S3A lab, S10, S12 | SEC-32, SEC-70, RC-15, SD-12, GAP-39, conflict 4 | Final retention values (Pending L-05/L-08) | BullMQ retention queue, schema for holds, backup tooling, runbook | Rules of audit §3 enforced | Expired data deleted except under hold; restore from a real backup works | TC-DOC-015 – 018 and new retention tests |
-| 11 | **Next** (owner instruction 2026-12-12, AL-11) | Design-system approval (style guide + G-01, G-05, C-01 on the phone), then S2: Flutter G-01 – G-06, C-17, M-10; React A-01, A-02 shell – then the Master Prompt §13 sprint order (`docs/ALIGNMENT_AUDIT.md` §H) | S2 | `Implementation.md` §5.3 S2, IA-01, IA-02 | Owner approval of the look; phone on `adb`; `gh auth login` | new `mobile/`, `web/` | First screens | S2 screen acceptance | TC-LOC-*, app parts of TC-AUTH |
+| 11 | **Next** (owner instruction 2026-12-12, AL-11) | Design-system approval (style guide + G-01, G-05, C-01 on the phone), then S2: Flutter G-01 – G-06, C-17, M-10; React A-01, A-02 shell – then the Master Prompt §13 sprint order (`docs/ALIGNMENT_AUDIT.md` §H) | S2 | `Implementation.md` §5.3 S2, IA-01, IA-02 | Owner approval of the look (screens ready for review) | new `mobile/`, `web/` | First screens | S2 screen acceptance | TC-LOC-*, app parts of TC-AUTH |
 
 ---
 

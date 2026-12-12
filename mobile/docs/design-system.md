@@ -1,6 +1,6 @@
 # Fenak mobile design system
 
-Status: **waiting for the owner's look approval** (one-time stop before sprint S2).
+Status: **waiting for the owner's look approval** (one-time stop before sprint S2). Phone screenshots: `docs/screenshots/design-approval/` (Galaxy A17, Arabic and English).
 
 Visual reference: Figma file `8LRJr1CFforcN0jiD9GtHL` (variables `--fenak-*`, Foundations frame `2:10`,
 components page `2:3`, C-01 frame `12:2`). Screens without a Figma frame (G-01, G-05) are built from the

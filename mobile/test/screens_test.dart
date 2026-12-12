@@ -1,16 +1,21 @@
 import 'package:fenak_app/core/locale/locale_controller.dart';
 import 'package:fenak_app/core/theme/fenak_tokens.dart';
+import 'package:fenak_app/core/widgets/emergency_button.dart';
 import 'package:fenak_app/features/auth/login_screen.dart';
 import 'package:fenak_app/features/customer/home/customer_home_screen.dart';
 import 'package:fenak_app/features/design_preview/design_preview_menu.dart';
 import 'package:fenak_app/features/design_preview/style_guide_screen.dart';
 import 'package:fenak_app/features/onboarding/language_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'helpers/pump_app.dart';
 
 void main() {
+  // Real Cairo / Inter metrics, so layout checks (overflow, cut-off labels) match the phone.
+  setUpAll(loadAppFonts);
+
   testWidgets('Arabic is the default and lays out right-to-left', (tester) async {
     usePhoneSize(tester);
     await pumpScreen(tester, const CustomerHomeScreen());
@@ -94,6 +99,25 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  for (final scale in [1.0, 1.3, 1.6]) {
+    testWidgets('emergency dialog labels are never cut off (text scale $scale)', (tester) async {
+      usePhoneSize(tester);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      for (final locale in LocaleController.supported) {
+        await pumpScreen(tester, const CustomerHomeScreen(), locale: locale);
+        await tester.tap(find.byType(EmergencyButton));
+        await tester.pumpAndSettle();
+        final label = locale.languageCode == 'ar' ? 'إرسال الطلب' : 'Send request';
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+        expect(paragraph.didExceedMaxLines, isFalse, reason: '$label at $scale');
+        expect(tester.takeException(), isNull);
+        Navigator.of(tester.element(find.text(label))).pop();
+        await tester.pumpAndSettle();
+      }
+    });
+  }
 
   test('emergency button is at least 56 px (NFR-008)', () {
     expect(FenakSizes.emergencyButton, greaterThanOrEqualTo(56));

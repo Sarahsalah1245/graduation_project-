@@ -28,7 +28,8 @@ Last updated: 2026-12-12 (team decisions, local Docker stack, Proof-of-Concept f
 | 17 | AL-07 default vehicle for C-12 (INC-09): **decided** – schema flag by a new migration in S3 | S3 / S8 | Owner | Decided (build in S3) |
 | 18 | AL-11 app work in parallel with the Milestone 7 / 8 report (demo stays on tag `milestone-6-demo`) | Phase 4 timing | Team | Open |
 | 19 | IMP-37 (Flutter libraries) and IMP-39 (React web stack): Proposed; IMP-38 Withdrawn | S2 | Team | Open |
-| 20 | `gh auth login` (pull requests); Android phone (Galaxy A17) visible to `adb` – done 2026-12-12 | Quality gate | Owner | Open (gh login) |
+| 20 | `gh auth login` (pull requests); Android phone (Galaxy A17) visible to `adb` – done 2026-12-12 | Quality gate | Owner | Done |
+| 21 | Look approval of the design system (style guide, G-01, G-05, C-01 in Arabic and English; `mobile/docs/screenshots/design-approval/`) | Before S2 | Owner | Open |
 
 ## Sprint board – work in execution order (re-ordered 2026-12-12)
 
@@ -315,3 +316,13 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 | Code / API / screens | none (documentation only) |
 | Tests run | none needed (no code changed). `milestone-6-demo` still → `c8b2237`; routes checked against `backend/src` |
 | Limitations | No client code yet: every screen is Not Started. Open items 16 – 20 |
+
+## Change record of 2026-12-12 (design system for the look approval)
+
+- New Flutter app in `mobile/` (Android, Provider MVVM per TD-04, Arabic default and RTL).
+- Tokens from Figma `8LRJr1CFforcN0jiD9GtHL`; Cairo and Inter bundled (OFL, real weights 400 / 600 / 700).
+- Shared widgets in `mobile/lib/core/widgets/`; style guide, G-01, G-05 (client validation only) and C-01 (IA-01 tabs, labelled not-live map, emergency confirmation) in both languages.
+- Tests: 18 unit and widget tests (RTL / LTR, emergency confirm and cancel, 48 px tap targets, 1.5x text, dialog labels never cut off at 1.0 / 1.3 / 1.6x), 8 golden images (Windows only, tag `golden`). CI job `mobile`: format, analyze, tests.
+- Phone run (Galaxy A17) found and fixed: English letter spacing (now 0, also protects Arabic joins), cut-off service-tile titles, cut-off emergency-dialog button, Arabic distance unit.
+- Android build: Gradle wrapper uses the `bin` distribution; Gradle heap capped at 2 GB for 16 GB laptops; NDK 28.2 installed on the developer machine.
+- No backend change. Waiting for the owner's look approval before S2.

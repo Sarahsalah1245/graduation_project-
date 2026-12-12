@@ -202,6 +202,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noProviderBody => 'We\'ll keep searching nearby. You can also try again later.';
 
   @override
+  String distanceKm(String km) {
+    return '$km km';
+  }
+
+  @override
   String get statusVerified => 'Verified';
 
   @override
