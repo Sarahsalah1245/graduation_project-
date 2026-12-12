@@ -1,0 +1,7 @@
+/* Cairo (Arabic) and Inter (Latin), the same OFL static instances as the mobile app (licences in fonts/). */
+@font-face { font-family: 'Cairo'; src: url('./fonts/Cairo-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Cairo'; src: url('./fonts/Cairo-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Cairo'; src: url('./fonts/Cairo-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./fonts/Inter-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./fonts/Inter-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('./fonts/Inter-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }

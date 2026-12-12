@@ -19,8 +19,8 @@ Document security procedures (integrity failure, keys, backups): [`docs/runbooks
 | `ai-worker/` | AI photo-quality checks (Python FastAPI + OpenCV, advisory only, IMP-32) | PoC |
 | `infra/` | Local stack configuration (`compose.yaml` at the root), NGINX, PostgreSQL TLS, Garage, OpenBao, bootstrap; lab configurations follow in S1A | Running |
 | `docs/` | Specifications, progress record, decision log, assessment | – |
-| `mobile/` | Flutter app (customer + mechanic, Android); only `mobile/docs/` (plan and screen map) so far | Not started |
-| `web/` | React + TypeScript Admin Dashboard (`web/admin/`) and Vendor Portal (`web/vendor/`) with shared `web/packages/`; only `web/docs/` so far | Not started |
+| `mobile/` | Flutter app (customer + mechanic, Android): design system, G-01 – G-06, C-01 shell, C-17, M-10, role gate (`mobile/README.md`) | In progress (S2 screens tested) |
+| `web/` | React + TypeScript Admin Dashboard (`web/admin/`: A-01, A-02 shell) and, from S11, the Vendor Portal (`web/vendor/`), with shared `web/packages/ui` (`web/README.md`) | In progress (S2 screens tested) |
 
 ## Run locally
 

@@ -1,0 +1,20 @@
+{
+  "name": "fenak-web",
+  "private": true,
+  "description": "Fenak web apps: Admin Dashboard (S2) and Vendor Portal (S11). React + TypeScript (register TD-03, IMP-39).",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "workspaces": [
+    "packages/*",
+    "admin"
+  ],
+  "scripts": {
+    "dev:admin": "npm run dev -w admin",
+    "build": "npm run build -w admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "e2e": "npm run e2e -w admin"
+  }
+}

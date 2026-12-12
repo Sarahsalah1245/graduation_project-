@@ -64,3 +64,33 @@ jobs:
         run: flutter analyze
       - name: Tests
         run: flutter test --exclude-tags golden
+
+  # React admin app (and later the vendor portal), register TD-03 / IMP-39. The API is mocked in the
+  # browser tests, so this job needs no stack.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Dependencies
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit and component tests (Vitest)
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Browser tests (Playwright, Chromium)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - name: Dependency gate (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
