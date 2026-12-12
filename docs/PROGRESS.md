@@ -172,6 +172,7 @@ Environment: Windows 11, Node 24.19. Runs on 2026-12-10: PostgreSQL 16 (embedded
 | 2026-12-10 | `tests/unit/matching.test.ts` | 23 / 23 pass | TC-MAT-001 – 013, 018, 019 (scoring part); TC-RSA-015, 017 (selection) |
 | 2026-12-12 | `npm test` in the stack: API (8 suites) | **143 / 143 pass** | all earlier IDs + IMP-08, IMP-15, IMP-34 tests |
 | 2026-12-12 | `npm test` in the stack: document service | **37 / 37 pass** | TC-DOC-*, TC-SIEM-* as before + IMP-24, 25, 27, 29, AI step |
+| 2026-12-12 | `npm test` after the AI-worker start-up fix: API / document service / AI worker | **143 / 143, 38 / 38, 5 / 5**; smoke **48 / 48**; document service restarted healthy with the AI worker stopped | conflict 3, SEC-55, IMP-32, TC-DOC-014 |
 | 2026-12-12 | `npm test` in the stack: AI worker (unittest) | **5 / 5 pass** | IMP-32 checks on synthetic images |
 | 2026-12-12 | `npm run smoke` (five flows through NGINX) | **47 / 47 checks pass** (run several times) | S2, S4, S5/S6, S8, S11 PoC |
 | 2026-12-12 | Database hardening checks | `fenak_app` refused DDL, TRUNCATE, audit DELETE, history UPDATE; TLS 1.3 session; plain-text connection refused | SEC-14, SEC-48 |

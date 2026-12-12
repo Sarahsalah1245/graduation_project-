@@ -51,6 +51,8 @@ So the 17 Dec demo needs no real SMS, and the free-tier constraint holds while o
 
 ## 2. AI worker failure vs document viewing
 
+> **Resolved after the audit (tag `milestone-6-demo`):** `compose.yaml` now uses `service_started` for the AI worker, and the document-service test "AI worker unreachable" proves upload (findings `unavailable`) and admin list/open work with no AI worker. The findings below describe the state at audit time.
+
 **Code (Verified (code)):**
 - Uploads and storage are done only by the document service (`document-service/src/app.ts`, `POST /v1/documents`). The AI call is one step in that pipeline: `(deps.ai ?? noAi).imageQuality(body)`, JPEG only.
 - `HttpAiChecker` (`document-service/src/ai.ts`) has a 5-second timeout. Any error, non-2xx answer or timeout returns `{ status: 'unavailable', advisory: true }` and the upload continues.

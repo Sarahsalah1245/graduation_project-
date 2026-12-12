@@ -5,6 +5,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { logger } from '../src/logger';
+import { HttpAiChecker } from '../src/ai';
 import { OpenBaoTransit } from '../src/keys';
 import { DevScanner } from '../src/scanner';
 import { MemoryStorage } from '../src/storage';
@@ -209,6 +210,34 @@ describe('fail closed (PRO-19)', () => {
     try {
       expect((await openDoc(s.port, id, randomUUID())).status).toBe(503);
       expect((await rowOf(id)).status).toBe('active');
+    } finally {
+      await s.close();
+      await (s.deps.repo.pool as Pool).end();
+    }
+  });
+});
+
+describe('AI worker unreachable (SEC-55, IMP-32: advisory only)', () => {
+  test('uploads continue with "unavailable" findings and admins still list and open documents', async () => {
+    const m = randomUUID();
+    const before = await idImage(1280, 800, 3);
+    const { id: earlier } = (await upload(svc.port, m, 'ID_FRONT', before)).json(); // stored while the worker was up
+    // Nothing listens on port 1: every AI call fails fast, as when the ai-worker container is stopped.
+    const s = await start({ ai: new HttpAiChecker('http://127.0.0.1:1', 'x', 1000) });
+    try {
+      const during = await idImage(1280, 800, 4);
+      const up = await upload(s.port, m, 'ID_BACK', during);
+      expect(up.status).toBe(201);
+      expect(up.json().aiFindings).toEqual({ status: 'unavailable', advisory: true });
+      const a = randomUUID();
+      const list = await call(s.port, 'GET', `/v1/documents?mechanicId=${m}`, { headers: actor(a, 'admin', '10.8.0.2') });
+      expect(list.status).toBe(200);
+      expect(list.json().documents).toHaveLength(2);
+      for (const [id, file] of [[earlier, before], [up.json().id, during]] as const) {
+        const o = await openDoc(s.port, id, a);
+        expect(o.status).toBe(200);
+        expect(o.body.equals(file)).toBe(true);
+      }
     } finally {
       await s.close();
       await (s.deps.repo.pool as Pool).end();

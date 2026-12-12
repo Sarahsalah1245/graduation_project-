@@ -147,7 +147,8 @@ services:
     depends_on:
       bootstrap: { condition: service_completed_successfully }
       clamav: { condition: service_healthy }
-      ai-worker: { condition: service_healthy }
+      # The AI worker is advisory (SEC-55): the service must start, and admins must open documents, without it.
+      ai-worker: { condition: service_started }
     healthcheck:
       test: ["CMD", "node", "-e", "require('net').connect(8443,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"]
       interval: 10s
