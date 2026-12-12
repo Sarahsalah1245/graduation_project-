@@ -75,7 +75,7 @@ The sections above are kept as written on 10 Dec. What has changed since then:
 
 | 10 Dec statement | Now |
 |---|---|
-| "Docker engine unavailable on the development laptop" (risk table) | Docker works. Local development and tests use Docker PostgreSQL 16, Redis 7, Garage and ClamAV (`infra/docker-compose.dev.yml`). The embedded-PostgreSQL fallback (IMP-01) stays for machines without Docker. |
+| "Docker engine unavailable on the development laptop" (risk table) | Docker works. Local development and tests use Docker PostgreSQL 16, Redis 7, Garage and ClamAV (`infra/docker-compose.dev.yml`). **2026-12-12:** the embedded-PostgreSQL fallback is removed; everything runs from one `compose.yaml` (IMP-30). |
 | "Flutter SDK … not installed" (critical dependencies) | Flutter 3.50.3 and the Android SDK are installed; the app is tested on a real Android phone over USB (no emulator). |
 | The register "is not among the three files" (unresolved questions) | `docs/spec/Decisions_Register.pdf` (final, 11 Dec) is now in the repository; IMP-03 – IMP-07, 09 and 12 were aligned to it and confirmed. |
 | M11 document service storage: "MinIO" | The MinIO image can no longer be pulled without a login. Garage (the register's other named option, TD-02) is used for the local photo store (IMP-23). The lab document store choice is made in S3A. |

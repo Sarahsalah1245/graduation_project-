@@ -1212,12 +1212,21 @@ Each module below lists purpose, responsibilities, roles, features and sub-featu
 
 ### 5.2 Sprint overview
 
-> **[2026-12-12] Re-plan to the new deadlines.** Milestone 6 (PoC) 17 Dec 2026, Milestone 7 (draft report)
-> 24 Dec, Milestone 8 (defense) 28 Dec; lab host by 2027-01-10 and S1A by 2027-01-31. The PoC backend of S4,
-> S5/S6, S8 and S11 runs in the local Docker stack first; S1A and every lab-dependent task move after the
-> defense. The dated plan and the list of what no longer fits before the defense are in `docs/PROGRESS.md`
-> ("Re-plan of 2026-12-12"); decisions in `docs/DECISIONS.md` (IMP-30 – IMP-36). The order and content of the
-> sprints below are unchanged.
+> **[2026-12-12] Execution order re-planned to the new deadlines.** Milestone 6 (PoC) 17 Dec 2026,
+> Milestone 7 (draft report) 24 Dec, Milestone 8 (defense) 28 Dec; lab host by 2027-01-10, S1A by 2027-01-31.
+> The sprints, their IDs and contents below are unchanged; only the order in which the work is done changed:
+>
+> | Phase | When | Sprints (in order) |
+> |---|---|---|
+> | 1 – Proof of Concept (done) | until 17 Dec 2026 | S0, S1, S1B (PoC), S2 backend, S3 backend, S3A service, then the **backend PoC** of S4, S5/S6, S8, S11 and the real-time part of S7, in the local Docker stack |
+> | 2 – Report and defense | 18 – 28 Dec 2026 | No new features: fixes, documentation, Milestones 7 and 8 |
+> | 3 – Lab and platform | January 2027 | S1A, then the lab parts of S2 and S3A; Express 5 migration |
+> | 4 – Remaining sprints | February 2027 → | App screens for S2 – S4, S4A, S5/S6 and S7 completion, S8 completion, S8A, S9 (MVP), S10, S10A, S11 completion, S11A, S11B, S12, S13 |
+>
+> Deviation from the order below: S1A was planned before S2; it now follows the Proof of Concept because the
+> lab host is only available in January. Nothing is deployed to the Internet before S1A. Detailed board with
+> what is done and what remains per sprint: `docs/PROGRESS.md` ("Sprint board"). Decisions: `docs/DECISIONS.md`
+> (IMP-30 – IMP-36).
 
 | Order | Sprint | Name | Main features / components | Priority | Milestone alignment | Key blockers (must be answered first) |
 |---|---|---|---|---|---|---|
