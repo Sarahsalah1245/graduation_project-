@@ -24,6 +24,11 @@ Last updated: 2026-12-12 (team decisions, local Docker stack, Proof-of-Concept f
 | 13 | Test-data register (SEC-67): add the synthetic images used by the AI worker tests and the demo seed (`ai-worker/tests`, `backend/prisma/seed.ts`, `backend/scripts/smoke.ts`) | SEC-67 | **Sara** | Open |
 | 14 | Dependency advisories accepted (IMP-14) – review by **2027-01-31** | SEC-30 | **Rana** | Open |
 | 15 | Lab host (Proxmox) ready by **2027-01-10**; S1A complete by **2027-01-31**. Key custodians: Rana and Shaimaa (IMP-28) | S1A | Whole team | Open |
+| 16 | Alignment with the Master Prompt (`docs/ALIGNMENT_AUDIT.md`): owner accepts the report | Start of app work | Owner | Done (accepted 2026-12-12) |
+| 17 | AL-07 default vehicle for C-12 (INC-09): **decided** – schema flag by a new migration in S3 | S3 / S8 | Owner | Decided (build in S3) |
+| 18 | AL-11 app work in parallel with the Milestone 7 / 8 report (demo stays on tag `milestone-6-demo`) | Phase 4 timing | Team | Open |
+| 19 | IMP-37 (Flutter libraries) and IMP-39 (React web stack): Proposed; IMP-38 Withdrawn | S2 | Team | Open |
+| 20 | `gh auth login` (pull requests); Android phone (Galaxy A17) visible to `adb` – done 2026-12-12 | Quality gate | Owner | Open (gh login) |
 
 ## Sprint board – work in execution order (re-ordered 2026-12-12)
 
@@ -73,6 +78,8 @@ Test evidence for phase 1 (2026-12-12): `npm test` API 143/143, document service
 | 15 | IMP-14 dependency-advisory review | – | Rana, by 31 Jan |
 
 ### Phase 4 – February 2027 onward: remaining sprints, in dependency order
+
+> **2026-12-12:** the owner asked to start the client apps now, in the Master Prompt §13 sprint order (`docs/ALIGNMENT_AUDIT.md` §H). Team confirmation is open item 18 (AL-11). The demo stays on tag `milestone-6-demo`.
 
 | # | Sprint | What remains |
 |---|---|---|
@@ -296,3 +303,15 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 | AI worker (IMP-32) | `ai-worker/` FastAPI + OpenCV, synthetic test images | 5/5 unittest |
 | Tests in the stack | `npm test` on 2026-12-12: **API 143/143** (8 suites, incl. 6 new IMP-08 / IMP-15 tests), **document service 37/37** (incl. IMP-24/25/27/29 and AI tests), **AI worker 5/5**. One flaky test fixed (fixed-window rate limit crossing a minute boundary). `npm run smoke`: **47/47** | `npm test`, `npm run smoke` |
 | Docs | `README.md` "Run locally", `docs/DEMO.md`, `docs/ARCHITECTURE.md`, IMP-19 proposal, TD-02 = Garage in every doc (IMP-23) | – |
+
+## Change record of 2026-12-12 (alignment with the Master Prompt)
+
+| Field | Value |
+|---|---|
+| Sprint | – (planning; before S2 client work) |
+| Requirement IDs | TD-03, TD-04, IA-01, IA-02, RC-02, INC-09 / OQ-01, M12, NFR-010 |
+| What | Audit of the repository and the Step 0 app plan against `FENAK — MASTER IMPLEMENTATION PROMPT`: 21 findings (AL-01 – AL-21) with resolutions. Owner decisions: the new Figma file is the visual reference; Provider + Drift per TD-04; React Vendor Portal (IMP-38 Withdrawn); customer tabs per IA-01 |
+| Files | new `docs/ALIGNMENT_AUDIT.md`, new `web/docs/screen-map.md`, `mobile/docs/step0-plan.md`, `mobile/docs/screen-map.md`, `docs/DECISIONS.md` (IMP-37 – 39, references), `Handoff.md`, `docs/ARCHITECTURE.md`, `README.md`, this file |
+| Code / API / screens | none (documentation only) |
+| Tests run | none needed (no code changed). `milestone-6-demo` still → `c8b2237`; routes checked against `backend/src` |
+| Limitations | No client code yet: every screen is Not Started. Open items 16 – 20 |

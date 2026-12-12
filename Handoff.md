@@ -7,6 +7,7 @@
 | Audit | `docs/HANDOFF_AUDIT.md` (2026-12-12): Firebase cost, AI-down behaviour, retention and backups, Git state, readiness, with evidence |
 | Written from | Inspection of the repository; all test suites and the smoke test run inside the Docker stack on 2026-12-12; the CI result of `0ea1c50` |
 | Authoritative documents | `docs/spec/Implementation.md`, `docs/spec/Security_issues.md`, `docs/spec/Test_scenarios.md`, and the Decisions Register (`docs/spec/Decisions_Register.pdf`, first in the source-of-truth order) |
+| Controlling references (2026-12-12) | Owner decisions → Decisions Register → `docs/spec/` → the repository (current state) → **`FENAK — MASTER IMPLEMENTATION PROMPT`** (implementation reference, kept outside the repo). Visual reference: Figma [`8LRJr1CFforcN0jiD9GtHL`](https://www.figma.com/design/8LRJr1CFforcN0jiD9GtHL) (the older file `36Ewl2bhMWk23bcA8cIpmt` is empty). Alignment report: `docs/ALIGNMENT_AUDIT.md` (branch `alignment/master-prompt`) |
 
 **Status words.** **Not Started** · **In Progress** · **Implemented** (code exists, not formally verified) ·
 **Implemented (smoke-verified)** (works end to end in `npm run smoke`, formal test cases from
@@ -54,7 +55,7 @@ on 2026-12-12, IMP-34).
 |---|---|
 | Backend Proof of Concept | **Reached.** Five flows end to end through NGINX, all backend-only and driven by HTTP/Socket.IO calls |
 | Functional MVP (S9) | **Not reached:** no screens, no lifecycle after Accepted, no chat, ratings, push or payments, no lab controls |
-| Frontend | **Not Started:** no `mobile/`, `admin-web/` or `vendor-portal/` folders |
+| Frontend | **Not Started:** no app code. Planned: Flutter customer + mechanic app in `mobile/` (plans in `mobile/docs/`), React admin and vendor apps in `web/admin/`, `web/vendor/` with shared `web/packages/` (plan in `web/docs/`) |
 | Infrastructure / network security lab | **Not Started** (host 10 Jan 2027); Docker networks only imitate the zones |
 | Final product | **Not Started** |
 
@@ -97,8 +98,9 @@ on 2026-12-12, IMP-34).
 | Testing | Jest 29 + supertest (Node); unittest (Python) | Configured | `backend/jest.config.js`, `document-service/jest.config.js`, `ai-worker/tests/` |
 | Logging / SIEM | pino structured logs with `securityEvent(...)` (MVP decision) | pino **Configured**; Wazuh **Planned** | `backend/src/shared/logger.ts` |
 | Metrics | prom-client on a separate port; Prometheus/Grafana | Endpoint implemented; dashboards **Planned** (S1A/S8A) | `shared/metrics.ts` |
-| Mobile app | Flutter (customer + mechanic) | **Not Started** – no `mobile/` folder | – |
-| Admin web / vendor portal | React + TypeScript | **Not Started** – no folders | – |
+| Mobile app | Flutter (customer + mechanic, Android), MVVM with Provider + ChangeNotifier and a Drift offline queue (register TD-04); other libraries IMP-37 Proposed | **Not Started** – only plans in `mobile/docs/` | `mobile/docs/step0-plan.md`, `mobile/docs/screen-map.md` |
+| Admin web / vendor portal | React + TypeScript (Vite, RTL component library, register TD-03); libraries IMP-39 Proposed. IMP-38 (vendor in Flutter web) Withdrawn | **Not Started** – only a plan in `web/docs/` | `web/docs/screen-map.md` |
+| UI design | Figma `8LRJr1CFforcN0jiD9GtHL`: Emerald tokens, component library, 27 Arabic-RTL frames | **Reference** (no code yet) | `docs/ALIGNMENT_AUDIT.md` §C – D |
 | Push notifications | FCM | **Planned**; only the device-token endpoint exists | `POST /v1/auth/device-tokens` |
 | Payments | Paymob (test mode only) | **Not Started**; only the `PaymentMethod` enum exists | `schema.prisma` |
 | Maps / geocoding | F-22 | **Not Started** | – |
@@ -166,7 +168,7 @@ One-shot containers run before the services:
 2. **Photo read:** a 5-minute HMAC link bound to one user (`/v1/files/:token`); access is re-checked on use; every refusal returns 404.
 3. **Mechanic document** (`POST /v1/mechanic/documents`): API → mTLS → document service. The service runs size → type → dimensions (ID photos under 1,000 px get a retake warning, IMP-25) → ClamAV → AI findings → SHA-256 → encrypt → `garage-docs` → access log. The API stores the AI findings.
 4. **Admin review:** queue → detail with AI findings → document viewer (decrypt + hash check; a mismatch blocks the document and raises an alert, SD-24) → approve with checklist / reject with reason → audit log → `verification:decided` event.
-5. **Routine request:** customer creates it → matching (0.3 distance / 0.4 rating / 0.3 expertise; 5 → 10 → 20 km; top 5) → customer selects → offer to that mechanic with a 3-minute BullMQ time-out → atomic accept. The exact location is shown to the mechanic only after acceptance.
+5. **Routine request:** customer creates it → matching (0.3 distance / 0.4 expertise / 0.3 rating, `backend/src/config/business.ts`; 5 → 10 → 20 km; top 5) → customer selects → offer to that mechanic with a 3-minute BullMQ time-out → atomic accept. The exact location is shown to the mechanic only after acceptance.
 6. **Emergency:** BullMQ round 1 alerts the 3 nearest opted-in mechanics within 5 km over Socket.IO. Rounds 2 and 3 follow at 10 km and 20 km after 90 s each. The first conditional accept wins; otherwise the request expires with `request:no_mechanic`.
 7. **Real-time path:** `publishEvent` → Redis channel `fenak:events` → API → Socket.IO room `user:<id>`. This works with several API replicas (OQ-27).
 8. **Parts:** `GET /v1/parts?vehicleId=` returns active, in-stock listings of **Verified** vendors for compatible parts (BR-V2).
@@ -219,7 +221,9 @@ edge network. ClamAV signature downloads use the `updates` network. Nothing else
 | `.github/workflows/ci.yml`, `.github/pull_request_template.md` | CI; PR security checklist | – |
 | `docs/spec/` | Authoritative specs + register PDF | not without a team decision |
 | `docs/PROGRESS.md` | Open items, **sprint board**, requirement/control/test records, change records | **after every step** |
-| `docs/DECISIONS.md` | IMP-01 – IMP-36 and the team-decision table | new choices (IMP-37+) |
+| `docs/DECISIONS.md` | IMP-01 – IMP-39 and the team-decision table | new choices (IMP-40+) |
+| `docs/ALIGNMENT_AUDIT.md` | Alignment with the Master Prompt: conflict register, screen audit, API-to-screen map, corrected phase plan | when a conflict is resolved |
+| `mobile/docs/`, `web/docs/` | Step 0 plan and screen maps (screen → Figma frame → spec → sprint → status); no app code yet | **with every screen** |
 | `docs/DEMO.md`, `docs/ARCHITECTURE.md`, `docs/HANDOFF_AUDIT.md`, `docs/runbooks/`, `docs/proposals/` | Demo script, diagrams, evidence-based audit of this handoff, document-security runbook, IMP-19 proposal | – |
 
 Git-ignored, local only: the root `.env` (generated secrets, demo password, admin TOTP secrets). Certificates,
@@ -454,6 +458,11 @@ npm run reset       # stop and DELETE local data, then start fresh
 
 **Unresolved business decisions (Pending):**
 - IMP-19 (vehicle list).
+- IMP-37 (Flutter libraries the register leaves open) and IMP-39 (React web libraries): Proposed. Flutter state management is fixed by register TD-04 (Provider + ChangeNotifier, Drift offline queue). IMP-38 (vendor in Flutter web) is **Withdrawn**: the Vendor Portal stays React (owner decision 2026-12-12).
+- AL-07 **decided** (owner, 2026-12-12): the default vehicle C-12 shows (INC-09) gets a schema flag through a new migration in S3.
+- AL-11: the team confirms app work runs in parallel with the Milestone 7 / 8 report (the demo stays on tag `milestone-6-demo`).
+- Figma gaps: no frames for G-01 – G-06 and several C/M/A/V screens; C-12 frame still "decision-gated" and the customer tab bar differs from register IA-01 (list in `mobile/docs/screen-map.md`).
+- Owner access still needed: `gh auth login` (pull requests). The Android phone (Galaxy A17, Android 17) is connected and seen by `adb`.
 - Whether the 28 Dec defense is the "final demo" that may use paid SMS, and the supervisor's approval of the capped SMS budget (register TD-12 / conflict 6).
 - Final retention values: RC-15 is "pending L-05/L-08" in the register; the written legal answers are not in the repository.
 - Whether the fixes in section K (smoke Firebase path, freshness, start-up coupling) may go in before 17 Dec.
@@ -486,7 +495,7 @@ configuration, so **ask the team before starting** (rule L).
 | 8 | P1 (24 / 28 Dec) | Milestone 7 report, Milestone 8 defense | – | – | – | report (outside the repo) | – | – | – |
 | 9 | P2 (January 2027) | **S1A** lab, then S2/S3A lab parts, Express 5 (IMP-10), IMP-14 review | S1A | MIT-01, MIT-02, SEC-39 – 47, TC-NET-* | Lab host 10 Jan | new `infra/lab-*` | Zones, firewall, VPN, edge, IDS, Wazuh | S1A acceptance list (`Implementation.md` §5.3) | TC-NET-*, TC-SIEM-* |
 | 10 | P2 (S3A lab / before any real user) | Retention jobs, legal holds, backups and a real restore test | S3A lab, S10, S12 | SEC-32, SEC-70, RC-15, SD-12, GAP-39, conflict 4 | Final retention values (Pending L-05/L-08) | BullMQ retention queue, schema for holds, backup tooling, runbook | Rules of audit §3 enforced | Expired data deleted except under hold; restore from a real backup works | TC-DOC-015 – 018 and new retention tests |
-| 11 | P2 (February 2027) | App shell: Flutter G-01 – G-06, React A-01, then phase 4 order (section E) | S2/S3 screens | `Implementation.md` §5.3 S2 | Figma | new `mobile/`, `admin-web/` | First screens | S2 screen acceptance | TC-LOC-*, app parts of TC-AUTH |
+| 11 | **Next** (owner instruction 2026-12-12, AL-11) | Design-system approval (style guide + G-01, G-05, C-01 on the phone), then S2: Flutter G-01 – G-06, C-17, M-10; React A-01, A-02 shell – then the Master Prompt §13 sprint order (`docs/ALIGNMENT_AUDIT.md` §H) | S2 | `Implementation.md` §5.3 S2, IA-01, IA-02 | Owner approval of the look; phone on `adb`; `gh auth login` | new `mobile/`, `web/` | First screens | S2 screen acceptance | TC-LOC-*, app parts of TC-AUTH |
 
 ---
 
