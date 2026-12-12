@@ -54,4 +54,7 @@ instances of the OFL variable fonts (licences in `assets/fonts/`).
 Golden images (Arabic and English): `test/goldens/` — `style_guide_*`, `g01_language_*`, `g05_login_*`,
 `c01_home_*`. Phone screenshots: `docs/screenshots/design-approval/`.
 
-Owner decision 2026-12-12: all screens approved. Launcher icon: a brand-green version was tried and the owner chose to keep Flutter's default icon for now.
+Owner decision 2026-12-12: all screens approved. Launcher icon: Flutter's default icon shape and white
+background are kept; only its blues are recoloured to Fenak greens (light `#3DB88B`, mid `#0F9A6C`,
+dark `#066A4B` = brand pressed), per pixel so edges and the shadow stay smooth
+(`android/app/src/main/res/mipmap-*/ic_launcher.png`; phone view `docs/screenshots/design-approval/07_launcher_icon_phone.png`).
