@@ -13,11 +13,12 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { authenticator } from 'otplib';
 import sharp from 'sharp';
 import { io, type Socket } from 'socket.io-client';
+import { DEMO_CENTRE, DEMO_MECHANICS, demoLocation } from '../prisma/demo-data';
 
 const BASE = process.env.BASE_URL ?? 'http://nginx:8080';
 const PASSWORD = process.env.DEMO_PASSWORD ?? '';
 const NOTICE = '2026-12-v1';
-const CENTRE = { lat: 30.0444, lng: 31.2357 }; // demo map point (public landmark), see prisma/seed.ts
+const CENTRE = DEMO_CENTRE; // demo map point (public landmark), shared with prisma/seed.ts
 const DEVICE = `smoke-${randomBytes(6).toString('hex')}`;
 const SEEDED = { karim: '+201000000101', mahmoud: '+201000000102', youssef: '+201000000103', hany: '+201000000104', tarek: '+201000000105' };
 
@@ -189,6 +190,18 @@ async function main(): Promise<void> {
 
   // ------------------------------------------------------------ 3. routine request → matching → accept
   console.log('3. routine request, matching and acceptance');
+  // Matching only uses locations younger than 30 minutes (business.matching.locationMaxAgeSec). The seed stamps
+  // them at `npm run up`, so the seeded mechanics first report where they are, as the mechanic app would
+  // (PATCH /v1/mechanic/work). One login per mechanic, reused below (keeps the run under the login limit).
+  const mechanics: Record<string, { token: string; userId: string }> = {};
+  let located = 0;
+  for (const m of DEMO_MECHANICS) {
+    const s = await login(m.phone);
+    mechanics[m.phone] = s;
+    const w = await call('PATCH', '/v1/mechanic/work', { token: s.token, body: { isAvailable: true, ...demoLocation(m.km) } });
+    if (w.status === 200) located++;
+  }
+  check(located === DEMO_MECHANICS.length, `the ${DEMO_MECHANICS.length} seeded mechanics report their current location`);
   const types = await call('GET', '/v1/vehicles/catalogue', { token: customer.token });
   check(types.status === 200, 'vehicle list available');
   const vehicle = await call('POST', '/v1/vehicles', { token: customer.token, body: { make: 'Hyundai', model: 'Elantra', year: 2018 } });
@@ -197,7 +210,7 @@ async function main(): Promise<void> {
   const serviceTypes: { id: string; code: string }[] = st.status === 200 ? st.body.serviceTypes : [];
   const brakes = serviceTypes.find((s) => s.code === 'brakes');
   check(brakes, 'service types are listed');
-  const hany = await login(SEEDED.hany);
+  const hany = mechanics[SEEDED.hany]!;
   const routine = await call('POST', '/v1/requests', {
     token: customer.token,
     body: { vehicleId: vehicle.body.id, serviceTypeId: brakes?.id, lat: CENTRE.lat, lng: CENTRE.lng, address: 'Demo point, Downtown Cairo', description: 'Squeaking brakes (smoke test)', idempotencyKey: randomUUID() },
@@ -221,7 +234,7 @@ async function main(): Promise<void> {
 
   // ------------------------------------------------------------ 4. roadside emergency
   console.log('4. roadside emergency');
-  const crew = { karim: await login(SEEDED.karim), mahmoud: await login(SEEDED.mahmoud), youssef: await login(SEEDED.youssef), tarek: await login(SEEDED.tarek) };
+  const crew = { karim: mechanics[SEEDED.karim]!, mahmoud: mechanics[SEEDED.mahmoud]!, youssef: mechanics[SEEDED.youssef]!, tarek: mechanics[SEEDED.tarek]! };
   const sockets: Record<string, Socket> = {};
   const alerts: Record<string, { offerId: string; requestId: string; round: number }[]> = {};
   const closed: Record<string, unknown[]> = {};

@@ -3,7 +3,8 @@
 | Item | Value |
 |---|---|
 | State as of | **2026-12-12** |
-| Branch | `main` – Proof of Concept commit `0ea1c50` (GitHub Actions CI **passed**), docs commit `8dd5099`, this file in the commit after it |
+| Git state (checked 2026-12-12) | Branch `main`, HEAD `9e3ffa1c4308be31237cc7aa3db992b708da52d5`, equal to `origin/main`; tree was clean before the audit. CI **success** on `9e3ffa1`, `8dd5099` and `0ea1c50` (the last code commit). After the audit, `Handoff.md` and `docs/HANDOFF_AUDIT.md` are changed and **not committed** |
+| Audit | `docs/HANDOFF_AUDIT.md` (2026-12-12): Firebase cost, AI-down behaviour, retention and backups, Git state, readiness, with evidence |
 | Written from | Inspection of the repository; all test suites and the smoke test run inside the Docker stack on 2026-12-12; the CI result of `0ea1c50` |
 | Authoritative documents | `docs/spec/Implementation.md`, `docs/spec/Security_issues.md`, `docs/spec/Test_scenarios.md`, and the Decisions Register (`docs/spec/Decisions_Register.pdf`, first in the source-of-truth order) |
 
@@ -11,6 +12,13 @@
 **Implemented (smoke-verified)** (works end to end in `npm run smoke`, formal test cases from
 `Test_scenarios.md` not yet run) · **Tested** (verified by executed automated tests) · **Blocked**.
 Planned work is labelled as planned. Anything that could not be checked is marked **Not Verified** or **Pending**.
+
+### Audit of 2026-12-12 – read first (details in `docs/HANDOFF_AUDIT.md`)
+
+1. **Demo data went stale after 30 minutes – fixed in the working tree (not committed).** Matching ignores mechanic locations older than 30 min, and the seed stamps them at `npm run up`. A smoke run 3 hours after start-up failed 13 checks. **Fix:** `npm run smoke` now first lets the 8 seeded mechanics report their location through `PATCH /v1/mechanic/work`. The positions come from the new shared `backend/prisma/demo-data.ts`, used by both the seed and the smoke test. With locations deliberately aged 3 h, the new smoke test passed **48/48**. After the change, `npm run up` re-seeded correctly, `npm test` passed (143 + 37 + 5) and a second smoke run passed 48/48. A manual curl demo still needs the location step in `docs/DEMO.md` Flow 3.
+2. **Firebase:** dev OTP (simulated, no SMS) works. The Firebase **test-number** path is **not ready**: `FIREBASE_TEST_NUMBERS` is not passed to the smoke container, and `smoke.ts` registers random phones and hard-codes one `dev-otp:` token. Real SMS is billed (Blaze) and the register allows it only for the "final demo", with a capped budget approved by the supervisor (**Pending** what counts as final demo).
+3. **AI worker down:** the code and a manual run (AI worker stopped, smoke with `--no-deps`) show upload, admin review, document open and approval still work. **No automated test** covers admin viewing with the AI worker down. `compose.yaml` makes the document service wait for a **healthy** AI worker **at start-up**, which contradicts register conflict 3 for start-up.
+4. **Retention, legal holds, backups:** only documented. `retentionDays` and the `deleteAfter` columns are unused; there are no retention jobs, no legal-hold representation and no backups. Restore has never worked from a real backup.
 
 ---
 
@@ -40,7 +48,15 @@ on 2026-12-12, IMP-34).
 **Current stage (verified).** A **backend Proof of Concept** running in a local one-command Docker stack.
 - **Tested:** authentication (S2 backend), profiles, vehicles and photo storage (S3 backend), the document service (S3A), matching (S1) and the AI photo-quality worker PoC (S1B).
 - **Implemented (smoke-verified):** the five demo flows. These are sign-up and login, mechanic documents and admin verification (S4), routine request to accept (S5/S6), roadside emergency dispatch (S8), and parts filtered by vehicle (S11).
-- **Not started:** every user interface (Flutter app, React admin web, vendor portal), the network and monitoring lab (S1A), payments.
+- **Not started:** every user interface (Flutter app, React admin web, vendor portal), the network and monitoring lab (S1A), payments, retention/backups.
+
+| Maturity level | State |
+|---|---|
+| Backend Proof of Concept | **Reached.** Five flows end to end through NGINX, all backend-only and driven by HTTP/Socket.IO calls |
+| Functional MVP (S9) | **Not reached:** no screens, no lifecycle after Accepted, no chat, ratings, push or payments, no lab controls |
+| Frontend | **Not Started:** no `mobile/`, `admin-web/` or `vendor-portal/` folders |
+| Infrastructure / network security lab | **Not Started** (host 10 Jan 2027); Docker networks only imitate the zones |
+| Final product | **Not Started** |
 
 **Deadlines that drive the plan**
 
@@ -67,7 +83,7 @@ on 2026-12-12, IMP-34).
 | Background jobs | BullMQ (queues `dispatch`, `offers`) in a separate `worker` container | **Configured, smoke-verified** | `backend/src/worker.ts`, `shared/queues.ts` |
 | Real-time | Socket.IO 4.8, events fanned out through Redis channel `fenak:events` | **Configured, smoke-verified** | `backend/src/modules/realtime/hub.ts`, `shared/events.ts` |
 | Authentication | JWT HS256 (separate mobile/admin audiences and secrets), bcrypt, admin TOTP MFA + recovery codes, admin HttpOnly cookies + CSRF | **Tested** | `backend/src/modules/auth/` |
-| Phone OTP / Google sign-in | Firebase Auth ID-token verification. Dev mode uses simulated tokens; Firebase REST mode with test numbers exists | Dev mode **Tested**; real Firebase **Pending** (keys not received) | `auth/otp.ts`, `config/env.ts` |
+| Phone OTP / Google sign-in | Three different modes: (1) simulated `dev-otp:` / `dev-google:` tokens (default, no SMS); (2) Firebase **test phone numbers** (fixed codes, no SMS); (3) real SMS (billed on Blaze, not used). The server verifies Firebase ID tokens (`FirebaseOtpVerifier`) | (1) **Tested**. Verifier **Tested** with locally signed tokens. (2) **Not Verified** (no project; smoke path incomplete, see audit). (3) **Not used** | `auth/otp.ts`, `config/env.ts`, `scripts/smoke.ts` |
 | Object storage | S3 API (`@aws-sdk/client-s3`) on **Garage** v2.1 (photos), separate `garage-docs` (documents) | **Configured, Tested** | `shared/storage.ts`, `infra/garage/` |
 | Image processing | sharp (decode limits, re-encode, metadata removal) | **Tested** | `modules/files/photo-pipeline.ts` |
 | Malware scanning | ClamAV 1.5 (clamd INSTREAM), fail closed | **Tested** | `shared/scanner.ts`, `document-service/src/scanner.ts` |
@@ -204,7 +220,7 @@ edge network. ClamAV signature downloads use the `updates` network. Nothing else
 | `docs/spec/` | Authoritative specs + register PDF | not without a team decision |
 | `docs/PROGRESS.md` | Open items, **sprint board**, requirement/control/test records, change records | **after every step** |
 | `docs/DECISIONS.md` | IMP-01 – IMP-36 and the team-decision table | new choices (IMP-37+) |
-| `docs/DEMO.md`, `docs/ARCHITECTURE.md`, `docs/runbooks/`, `docs/proposals/` | Demo script, diagrams, document-security runbook, IMP-19 proposal | – |
+| `docs/DEMO.md`, `docs/ARCHITECTURE.md`, `docs/HANDOFF_AUDIT.md`, `docs/runbooks/`, `docs/proposals/` | Demo script, diagrams, evidence-based audit of this handoff, document-security runbook, IMP-19 proposal | – |
 
 Git-ignored, local only: the root `.env` (generated secrets, demo password, admin TOTP secrets). Certificates,
 the OpenBao init file and token live only in Docker volumes. Old folders `infra/dev-certs/out/` and
@@ -338,10 +354,10 @@ Actor headers are trusted only because the caller is authenticated by mTLS (IMP-
 | SIEM | **In Progress** | SEC-19 (redaction **Tested**), SEC-64, 65 | pino security events; Wazuh **Not Started** |
 | Secrets management | **Implemented** | SEC-23 | git-ignored `.env` generated from `.env.example`; images hold no secrets; the start-up validator fails closed; OpenBao for document keys |
 | Dependency scanning | **Tested** (CI gate) | SEC-30 | `audit-check.js`; accepted GHSA-ggr8-5vv4-36mx, GHSA-7589-6fvf-x4pw (IMP-14, review by 31 Jan) |
-| Document backups | **Not Started** | SEC-70, GAP-39 | `docs/runbooks/document-security.md` §5 |
+| Document backups and restore | **Not Started** | SEC-70, GAP-39, IMP-27 | Procedure in `docs/runbooks/document-security.md` §5. No backup job; restore is tested only with a backup planted by the test |
 | Payment security | **Not Started** | SEC-74 – 83, SD-29 – 32 | no payment code |
-| Data retention and deletion | **Not Started** | SEC-32, RC-15, SD-12, SD-32 | `MechanicDocument.deleteAfter` field only |
-| Dispute / open-report retention holds | **Not Started** | SD-12 | needs reports (S12) |
+| Data retention and deletion | **Not Started** (documented only) | SEC-32, RC-15, SD-12, SD-32, conflict 4 | `retentionDays` in `config/business.ts` and `deleteAfter` on `MechanicDocument`, `RequestPhoto`, `ChatMessage` are **unused**; no jobs. The document-service `DELETE` exists (TC-DOC-014) but nothing calls it |
+| Dispute / open-report legal holds | **Not Started** | SD-12, conflict 4 | No hold field or table, no link from `Report` to chats or documents; no chat endpoints yet (S10) |
 | Red vs Blue, DoS experiments | **Not Started** | SEC-68 (rules signed), MIT-03, MIT-06 | lab only |
 
 No secrets, keys or personal data appear in this document.
@@ -371,7 +387,8 @@ npm run reset       # stop and DELETE local data, then start fresh
   - generated secrets: `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, `DOCS_DB_PASSWORD`, `REDIS_PASSWORD`, the Garage RPC secrets and admin tokens, S3 keys, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ADMIN_JWT_SECRET`, `ID_HMAC_KEY`, `FILE_LINK_SECRET`, `AI_WORKER_TOKEN`, `DEMO_PASSWORD`, `DEMO_ADMIN_TOTP_SECRET`, `DEMO_SUPER_ADMIN_TOTP_SECRET`
 
   `compose.yaml` passes each service only what it needs.
-- **Real Firebase OTP:** `OTP_PROVIDER=firebase`, `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY`, `FIREBASE_TEST_NUMBERS` → `npm run up`. **Not Verified** (no keys yet).
+- **Freshness rule:** matching uses only mechanic locations younger than **30 minutes**. `npm run smoke` refreshes the seeded mechanics' locations itself. For a manual demo, run `npm run smoke` just before, or use the location step in `docs/DEMO.md` Flow 3.
+- **Firebase test-number mode:** the API side works with `OTP_PROVIDER=firebase` and `FIREBASE_PROJECT_ID`. **The smoke test cannot run in this mode yet** (audit §1). `FIREBASE_TEST_NUMBERS` is read by `smoke.ts` but is not in `.env.example` or the smoke container. Do **not** enable real SMS or billing.
 - **Database setup and migrations:** automatic in `npm run up` (`migrate` container). New migration: `cd backend && npx prisma migrate dev` against the stack. **Not Verified** after 2026-12-12; prefer adding a migration folder and running `npm run up`.
 - **Admin accounts outside the demo seed:** `npm run admin:create` inside `backend/`. It prints the password, TOTP URI and 10 recovery codes once. Last verified before 2026-12-12 (**Not Verified** in the new stack).
 - **Demo walkthrough and test accounts:** `docs/DEMO.md`.
@@ -386,10 +403,12 @@ npm run reset       # stop and DELETE local data, then start fresh
 | API (Jest, 8 suites: auth 37, register-decisions 23, profile-vehicles 27, document-service 4, team-decisions 6, files 16, matching 23, otp-and-logging 7) | `npm test` | **143 / 143 pass** | S1, S2, S3, IMP-08/15/34 |
 | Document service (Jest: unit 11, service 26) | `npm test` | **37 / 37 pass** | TC-DOC-001 – 012 (012 unit part), 014; TC-SIEM-001, 003, 004, 005, 007; IMP-24/25/27/29; AI step |
 | AI worker (unittest) | `npm test` | **5 / 5 pass** | IMP-32 checks |
-| Smoke test, five flows through NGINX | `npm run smoke` | **47 / 47 checks pass** (run several times) | S2, S4, S5/S6, S8, S11 PoC |
+| Smoke test, five flows through NGINX | `npm run smoke` | **48 / 48 checks pass** after the freshness fix (47 / 47 before it) | S2, S4, S5/S6, S8, S11 PoC |
 | Dependency gate | CI step | **pass** (2 accepted advisories) | TC-SEC-035 |
 | Database hardening | manual SQL checks | **pass** | SEC-14, SEC-48 |
-| CI | push to `main` | **passed** on `0ea1c50` | all of the above |
+| CI | push to `main` | **passed** on `0ea1c50`, `8dd5099`, `9e3ffa1` | all of the above |
+| AI worker stopped (manual, audit 2026-12-12) | `docker compose stop ai-worker` + smoke with `--no-deps` | Document upload, admin review, admin open, approve: **ok**; only the AI-check assertion failed (expected) | conflict 3, IMP-32, SEC-55 |
+| Smoke 3 h after start-up (audit) | `npm run smoke` | Before the fix: **13 failed** (locations older than 30 min). After the fix, with locations aged 3 h in the dev DB: **48 / 48** | demo freshness |
 
 **Failed tests:** none at present. During the 2026-12-12 runs, the login rate-limit test failed once when its
 21 attempts crossed a minute boundary. The test was fixed to start in a fresh window.
@@ -426,9 +445,18 @@ npm run reset       # stop and DELETE local data, then start fresh
 10. Retention jobs, legal holds and backups do not exist.
 11. The Decisions Register PDF / SRS still says "Google or Apple" in US-054 and FR-AUTH-08. The team must update the PDF.
 12. Old local Docker projects `fenak` and `fenak-dev` (volumes) still exist on the development machine.
+13. ~~Demo freshness~~ **fixed in the working tree** (not committed): smoke refreshes the seeded locations. Manual curl demos must still send a location (`docs/DEMO.md` Flow 3); `locationMaxAgeSec` = 1800 is unchanged.
+14. **Firebase test-number smoke path incomplete:** `FIREBASE_TEST_NUMBERS` is missing from `.env.example` and `compose.yaml` (smoke); `smoke.ts` uses random phones and one hard-coded `dev-otp:` token. `README.md` and `docs/DEMO.md` overstate readiness.
+15. **Start-up coupling:** the document service waits for a healthy AI worker (`compose.yaml`, `depends_on … service_healthy`), so a broken AI worker at start-up blocks uploads and admin viewing.
+16. No automated test of admin document viewing with the AI worker unreachable (only the upload with a stub).
+17. Retention values, `deleteAfter` columns and the document `DELETE` are unused; no legal-hold model; no backups.
+18. `docs/DECISIONS.md` IMP-33 says "locally signed test tokens" for Google; the demo uses `dev-google:` strings.
 
-**Unresolved business decisions:** IMP-19 (vehicle list). Everything else in `docs/DECISIONS.md` is
-Confirmed (2026-12-12).
+**Unresolved business decisions (Pending):**
+- IMP-19 (vehicle list).
+- Whether the 28 Dec defense is the "final demo" that may use paid SMS, and the supervisor's approval of the capped SMS budget (register TD-12 / conflict 6).
+- Final retention values: RC-15 is "pending L-05/L-08" in the register; the written legal answers are not in the repository.
+- Whether the fixes in section K (smoke Firebase path, freshness, start-up coupling) may go in before 17 Dec.
 
 **Potential risks (not confirmed problems):**
 - The demo depends on the Firebase keys arriving in time; the fallback is the dev sign-in mode.
@@ -441,40 +469,24 @@ Confirmed (2026-12-12).
 
 ## K. Immediate next steps
 
-Priority follows the deadlines (Milestones 6 – 8) and then `Implementation.md` §5.2 in the re-planned order.
-**18 – 28 Dec: no new features.**
+Order: deadlines first (Milestone 6 on 17 Dec, then 24 and 28 Dec), then `Implementation.md` §5.2 in the
+re-planned order. From 18 to 28 Dec only fixes and documentation. The items below are **fixes** to the
+existing Proof of Concept and its demo tooling, not new features. Items 1, 3 and 4 change code or
+configuration, so **ask the team before starting** (rule L).
 
-**1. Real Firebase phone OTP for the demo – S2 (by 15 – 17 Dec)**
-- **Requirement IDs:** FR-AUTH-01, RC-01, SD-02, decision 6 (test numbers, Egypt-only SMS, budget alert).
-- **Prerequisites:** Aml creates the Firebase project and sends the project ID, Web API key and two test numbers with their codes.
-- **Files:** `.env` only (`OTP_PROVIDER=firebase`, `FIREBASE_*`). Change code only if the real call fails: `backend/src/modules/auth/otp.ts`, `backend/scripts/smoke.ts`.
-- **Acceptance:**
-  - `npm run smoke` passes with `OTP_PROVIDER=firebase`
-  - a wrong code is refused
-  - no SMS is sent
-- **Tests that must pass:** `npm test` (143 + 37 + 5) and `npm run smoke` (47).
-
-**2. Milestone 6 package (by 17 Dec)**
-- Rehearse `docs/DEMO.md` from a fresh clone on a second laptop (`npm run up`, `npm run smoke`).
-- Present `docs/ARCHITECTURE.md` and the work division.
-- Before the demo: Sara adds the SEC-67 entries; Shaimaa provides the prices.
-
-**3. Report and defense (18 – 28 Dec)**
-- Fixes from the rehearsal only.
-- Draft report using `docs/ARCHITECTURE.md`, `docs/PROGRESS.md` test records and the smoke output (Milestone 7, 24 Dec).
-- Merge IMP-19 if the team approves it.
-
-**4. First implementation task after the defense – S1A (January 2027)**
-- **IDs:** MIT-01, MIT-02, SEC-39 – 47, TC-NET-*.
-- **Prerequisite:** the Proxmox host (10 Jan).
-- **Expected files:** new `infra/lab-*` configs.
-- **Then:** the S2/S3A lab parts (edge, firewall rules for the Storage zone, Wazuh rules, step-ca, ClamAV mirror, backups) and the Express 5 migration (IMP-10).
-
-**5. First feature sprint – February 2027: S2/S3 app shell**
-- **IDs:** Flutter G-01 – G-06, RTL, secure token storage, FCM; React admin A-01.
-- **Expected:** new `mobile/` and `admin-web/` folders.
-- **Acceptance:** S2 acceptance list in `Implementation.md` §5.3; TC-LOC-* and app parts of TC-AUTH.
-- **Then** S4 completion (screens, resubmissions, US-043) and the order in section E, phase 4.
+| # | Priority | Task | Sprint | IDs | Prerequisites | Files | Expected result | Acceptance criteria | Tests |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | **Done (uncommitted)** | Demo independent of start-up time | S5/S6, S8 (demo fix) | FR-MAT-*, RC-06, RC-09, `locationMaxAgeSec` | – | `backend/prisma/demo-data.ts` (new), `backend/prisma/seed.ts`, `backend/scripts/smoke.ts`, `docs/DEMO.md` | Smoke passes at any time after `npm run up` | 48/48 with locations aged 3 h | `npm run smoke`, `npm test` |
+| 2 | **P0** | Commit the fix, then let CI run | – | – | Team OK to commit | – | CI green on the new commit | CI success | CI |
+| 3 | **P0 (15 – 17 Dec)** | Firebase **test numbers**, no SMS | S2 | FR-AUTH-01, RC-01, SD-02, TD-12, conflict 6, IMP-18, IMP-33 | Aml: project, test numbers (Egypt-only region, App Check, budget alert), project ID + Web API key. Confirm that test numbers work **without enabling billing** | `.env` (local), `.env.example` + `compose.yaml` smoke env (`FIREBASE_TEST_NUMBERS`), `backend/scripts/smoke.ts` (test numbers for the phone sign-ups, no hard-coded `dev-otp:` in Firebase mode) | OTP verified by Firebase with no SMS sent | Smoke passes with `OTP_PROVIDER=firebase`; a wrong code is refused; Firebase console shows no SMS sent; no billing change | `npm run smoke` (both modes), `npm test` |
+| 4 | P1 (before 17 Dec if approved) | Admin review independent of the AI worker at start-up + proof test | S3A / S4 | register conflict 3, IMP-32, SEC-55, BR-31, TC-DOC-014 | Team OK | `compose.yaml` (document-service `depends_on: ai-worker` → `service_started`), `document-service/tests/service.test.ts` (new test) | The document service starts and opens documents with the AI worker down | New test: unreachable AI URL → upload 201 with `ai:unavailable`, admin open 200, access-log row written | `npm test` |
+| 5 | P0 (16 – 17 Dec) | Team rehearsal from a fresh clone on a second laptop | – | Milestone 6 | Items 1 – 3 or the workaround | `docs/DEMO.md` | Reproducible demo on Windows | `npm run up`, `npm test`, `npm run smoke` pass on a fresh clone | all |
+| 6 | P1 (before 17 Dec) | Data and documentation owners | – | SEC-67, RC-10/RC-14 | – | test-data register (Sara), `backend/prisma/seed.ts` prices (Shaimaa) | Registered synthetic data; real price ranges | Entries recorded; seed updated | `npm run up` |
+| 7 | P1 (18 – 23 Dec) | Correct `README.md`, `docs/DEMO.md` (Firebase readiness, freshness) and `docs/DECISIONS.md` IMP-33 | – | IMP-33 | – | those files | Docs match the code | Audit §5.3 items closed | – |
+| 8 | P1 (24 / 28 Dec) | Milestone 7 report, Milestone 8 defense | – | – | – | report (outside the repo) | – | – | – |
+| 9 | P2 (January 2027) | **S1A** lab, then S2/S3A lab parts, Express 5 (IMP-10), IMP-14 review | S1A | MIT-01, MIT-02, SEC-39 – 47, TC-NET-* | Lab host 10 Jan | new `infra/lab-*` | Zones, firewall, VPN, edge, IDS, Wazuh | S1A acceptance list (`Implementation.md` §5.3) | TC-NET-*, TC-SIEM-* |
+| 10 | P2 (S3A lab / before any real user) | Retention jobs, legal holds, backups and a real restore test | S3A lab, S10, S12 | SEC-32, SEC-70, RC-15, SD-12, GAP-39, conflict 4 | Final retention values (Pending L-05/L-08) | BullMQ retention queue, schema for holds, backup tooling, runbook | Rules of audit §3 enforced | Expired data deleted except under hold; restore from a real backup works | TC-DOC-015 – 018 and new retention tests |
+| 11 | P2 (February 2027) | App shell: Flutter G-01 – G-06, React A-01, then phase 4 order (section E) | S2/S3 screens | `Implementation.md` §5.3 S2 | Figma | new `mobile/`, `admin-web/` | First screens | S2 screen acceptance | TC-LOC-*, app parts of TC-AUTH |
 
 ---
 
@@ -501,7 +513,7 @@ Priority follows the deadlines (Milestones 6 – 8) and then `Implementation.md`
 
 ## M. Handoff checklist for the next AI agent or developer
 
-1. Read this `Handoff.md`.
+1. Read this `Handoff.md` and `docs/HANDOFF_AUDIT.md` (verified findings and evidence).
 2. Read `docs/spec/Implementation.md`, `docs/spec/Security_issues.md` and `docs/spec/Test_scenarios.md`, plus the register PDF for decided values. Then read `docs/PROGRESS.md` (open items, sprint board) and `docs/DECISIONS.md`.
 3. Inspect the repository yourself; this file may be out of date.
 4. Check `git status`, `git log`, the current branch and the latest CI run before editing.

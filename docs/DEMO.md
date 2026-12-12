@@ -9,7 +9,7 @@ point is Tahrir Square.
 
 ```sh
 npm run up        # wait for "Fenak is running: http://127.0.0.1:8080"
-npm run smoke     # must end with "SMOKE TEST PASSED: 47 checks"
+npm run smoke     # must end with "SMOKE TEST PASSED: 48 checks"
 ```
 
 Rehearse once with `npm run reset` (fresh data). Registrations are limited to 20 per hour per address
@@ -107,6 +107,16 @@ decides; every view and decision is in the access log / audit log. Show `npm run
 for the pipeline steps.
 
 ## Flow 3 – Routine request → matching → mechanic accepts
+
+**Mechanic locations expire after 30 minutes** (matching ignores older positions, `locationMaxAgeSec`). The
+seed sets them at `npm run up`; `npm run smoke` refreshes them automatically. For a manual demo more than
+30 minutes after start-up, either run `npm run smoke` once just before, or let the mechanics you need report
+their position as the mechanic app would (Hany shown; same call for 01000000101 – 108):
+
+```sh
+HANY=$(curl -s $B/v1/auth/login -H 'content-type: application/json' -d '{"phone":"01000000104","password":"'$P'"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+curl -s -X PATCH $B/v1/mechanic/work -H "authorization: Bearer $HANY" -H 'content-type: application/json' -d '{"isAvailable":true,"lat":30.0245,"lng":31.2035}'
+```
 
 ```sh
 curl -s $B/v1/vehicles -H "authorization: Bearer $CT" -H 'content-type: application/json' -d '{"make":"Hyundai","model":"Elantra","year":2018}'   # → vehicle id $V
