@@ -36,6 +36,7 @@ If a suitable PC has 16 GB, adding a 16 GB RAM module may be the simplest route.
 ### Option 2 – space on the university's existing virtualisation servers
 
 About **32 GB RAM, 8 virtual CPUs and 400 GB of disk**, plus:
+
 - nested virtualisation allowed, so our firewall VM can route between zones;
 - several **internal-only** virtual networks (one per zone) with no route to the campus network;
 - permission to run the attack tests described below inside those networks.
@@ -43,6 +44,7 @@ About **32 GB RAM, 8 virtual CPUs and 400 GB of disk**, plus:
 ### Option 3 – fallback: two lab PCs with 16 GB RAM each
 
 The two PCs are linked only to each other, by a direct cable or a small separate switch, not the campus LAN.
+
 - **PC 1:** firewall, DMZ, the app, storage, management.
 - **PC 2:** monitoring, AI worker, attack machines.
 
@@ -74,10 +76,10 @@ two Kali images and the snapshots taken before each test.
 ## How we keep within the resources
 
 - We build the lab in stages:
-  1. Firewall, proxy and the app (about 10 GB).
-  2. Add monitoring (about 17 GB).
-  3. Attack runs, with the AI worker switched off.
-  4. Document tests, with the attack machines switched off.
+    1. Firewall, proxy and the app (about 10 GB).
+    2. Add monitoring (about 17 GB).
+    3. Attack runs, with the AI worker switched off.
+    4. Document tests, with the attack machines switched off.
 - Proxmox memory sharing (KSM) and ballooning are on.
 - Wazuh's search engine is capped at 2 GB and logs are kept for 7 days.
 - Every machine is snapshotted before a test run and backed up to our own external drive. If the machine
