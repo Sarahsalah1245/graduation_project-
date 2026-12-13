@@ -305,4 +305,279 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get switchLanguage => 'Switch to Arabic';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get nextLabel => 'Next';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get welcomeTitle => 'Car trouble? Fenak is here';
+
+  @override
+  String get welcomeBody => 'Verified mechanics, roadside help and spare parts in Cairo and Giza.';
+
+  @override
+  String get haveAccount => 'Already have an account?';
+
+  @override
+  String get registerTitle => 'Create an account';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get roleQuestion => 'How will you use Fenak?';
+
+  @override
+  String get roleCustomer => 'I need help with my car';
+
+  @override
+  String get roleCustomerBody => 'Request a mechanic, roadside help or spare parts.';
+
+  @override
+  String get roleMechanic => 'I\'m a mechanic';
+
+  @override
+  String get roleMechanicBody => 'Get jobs near you once your documents are verified.';
+
+  @override
+  String get roleRequired => 'Choose one option.';
+
+  @override
+  String get detailsTitle => 'Your details';
+
+  @override
+  String get firstNameLabel => 'First name';
+
+  @override
+  String get lastNameLabel => 'Last name';
+
+  @override
+  String get nameRequired => 'Enter your name.';
+
+  @override
+  String get newPasswordLabel => 'Create a password';
+
+  @override
+  String get passwordRule => 'At least 8 characters. Avoid common passwords.';
+
+  @override
+  String get passwordTooShort => 'Use at least 8 characters.';
+
+  @override
+  String get ageConfirm => 'I confirm I am 18 or older.';
+
+  @override
+  String get ageRequired => 'You must be 18 or older to use Fenak.';
+
+  @override
+  String get consentTitle => 'Your privacy';
+
+  @override
+  String get consentIntro => 'Before you continue, here is how Fenak uses your data:';
+
+  @override
+  String get consentPoint1 =>
+      'Your name and phone number are used for your account and shown to the other side of a job.';
+
+  @override
+  String get consentPoint2 =>
+      'Your location is used only while you request or do a job. We ask for permission when it is first needed.';
+
+  @override
+  String get consentPoint3 => 'Mechanics\' documents are stored encrypted and seen only by the review team.';
+
+  @override
+  String get consentPoint4 => 'You can see the notice you accepted and ask for your data in your account settings.';
+
+  @override
+  String consentVersion(String version) {
+    return 'Privacy notice version $version';
+  }
+
+  @override
+  String get consentAccept => 'I have read and accept the privacy notice.';
+
+  @override
+  String get consentRequired => 'Accept the privacy notice to continue.';
+
+  @override
+  String get otpTitle => 'Enter the code';
+
+  @override
+  String otpSubtitle(String phone) {
+    return 'We sent a 6-digit code to $phone.';
+  }
+
+  @override
+  String get otpLabel => '6-digit code';
+
+  @override
+  String get otpInvalid => 'Enter the 6 digits.';
+
+  @override
+  String get otpWrong => 'That code is not correct. Try again.';
+
+  @override
+  String get otpResend => 'Send a new code';
+
+  @override
+  String get otpResent => 'A new code was sent.';
+
+  @override
+  String devOtpCode(String code) {
+    return 'DEV OTP: no SMS is sent. Use code $code.';
+  }
+
+  @override
+  String get otpUnavailable => 'Phone verification is not available in this build yet.';
+
+  @override
+  String get createAccountButton => 'Create account';
+
+  @override
+  String get googleProfileTitle => 'Complete your account';
+
+  @override
+  String get googleProfileBody => 'Google accounts are for customers. Mechanics register with a phone number.';
+
+  @override
+  String get googleUnavailable => 'Google sign-in is not available in this build yet.';
+
+  @override
+  String get devGoogleNote => 'DEV: simulated Google account for this phone.';
+
+  @override
+  String get phoneVerifyTitle => 'Confirm your phone number';
+
+  @override
+  String get phoneVerifyBody => 'We confirm a phone number once, so mechanics can reach you during a job.';
+
+  @override
+  String get sendCode => 'Send code';
+
+  @override
+  String get verifyButton => 'Verify';
+
+  @override
+  String get resetTitle => 'Reset your password';
+
+  @override
+  String get resetBody => 'Enter your phone number. We\'ll send a code to confirm it\'s you.';
+
+  @override
+  String get resetNewPasswordTitle => 'Choose a new password';
+
+  @override
+  String get resetSubmit => 'Save new password';
+
+  @override
+  String get resetDone => 'Password changed. You were signed out on all devices. Log in with your new password.';
+
+  @override
+  String get useGoogleSignIn => 'This account uses Google. Use “Continue with Google” to log in.';
+
+  @override
+  String get addVehicleTitle => 'Add your car';
+
+  @override
+  String get addVehicleBody => 'Fenak needs your car\'s make, model and year to find the right mechanic and parts.';
+
+  @override
+  String get addVehicleSoon => 'Adding a car arrives in the next update.';
+
+  @override
+  String get mechanicPendingTitle => 'Your account is being reviewed';
+
+  @override
+  String get mechanicPendingBody => 'Upload your documents. You start getting jobs once they are verified.';
+
+  @override
+  String get mechanicRejectedTitle => 'Your documents need changes';
+
+  @override
+  String mechanicRejectedReason(String reason) {
+    return 'Reason: $reason';
+  }
+
+  @override
+  String get mechanicDocsSoon => 'Document upload arrives in the next update.';
+
+  @override
+  String get tabJobs => 'Jobs';
+
+  @override
+  String get tabProfile => 'Profile';
+
+  @override
+  String get jobsEmptyTitle => 'No jobs yet';
+
+  @override
+  String get jobsEmptyBody => 'Turn on availability to receive jobs. This arrives in a later update.';
+
+  @override
+  String get publicProfileSoon => 'Your public profile arrives in a later update.';
+
+  @override
+  String get accountTitle => 'Account';
+
+  @override
+  String get profileSection => 'Profile';
+
+  @override
+  String get editName => 'Edit name';
+
+  @override
+  String get photoSoon => 'Profile photo: arrives in a later update.';
+
+  @override
+  String get settingsSection => 'Settings';
+
+  @override
+  String get languageSetting => 'Language';
+
+  @override
+  String get privacySection => 'Privacy';
+
+  @override
+  String privacyAccepted(String version, String date) {
+    return 'Notice $version, accepted on $date';
+  }
+
+  @override
+  String get reconsentNeeded => 'There is a new privacy notice for you to review.';
+
+  @override
+  String get verificationLabel => 'Verification';
+
+  @override
+  String get statusRejected => 'Needs changes';
+
+  @override
+  String get logout => 'Log out';
+
+  @override
+  String get logoutConfirmTitle => 'Log out?';
+
+  @override
+  String get logoutConfirmBody => 'You\'ll need your phone number and password to log in again.';
+
+  @override
+  String get updateTitle => 'Update Fenak';
+
+  @override
+  String get updateBody => 'This version is no longer supported. Install the latest version to continue.';
+
+  @override
+  String get networkError => 'No connection to Fenak. Check your internet and try again.';
 }

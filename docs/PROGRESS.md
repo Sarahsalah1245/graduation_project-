@@ -27,9 +27,9 @@ Last updated: 2026-12-12 (team decisions, local Docker stack, Proof-of-Concept f
 | 16 | Alignment with the Master Prompt (`docs/ALIGNMENT_AUDIT.md`): owner accepts the report | Start of app work | Owner | Done (accepted 2026-12-12) |
 | 17 | AL-07 default vehicle for C-12 (INC-09): **decided** – schema flag by a new migration in S3 | S3 / S8 | Owner | Decided (build in S3) |
 | 18 | AL-11 app work in parallel with the Milestone 7 / 8 report (demo stays on tag `milestone-6-demo`) | Phase 4 timing | Team | Open |
-| 19 | IMP-37 (Flutter libraries) and IMP-39 (React web stack): Proposed; IMP-38 Withdrawn | S2 | Team | Open |
+| 19 | IMP-37 (Flutter libraries) and IMP-39 (React web stack) accepted by the owner 2026-12-13; IMP-38 Withdrawn | S2 | Owner | Done |
 | 20 | `gh auth login` (pull requests); Android phone (Galaxy A17) visible to `adb` – done 2026-12-12 | Quality gate | Owner | Done |
-| 21 | Look approval of the design system (style guide, G-01, G-05, C-01 in Arabic and English; `mobile/docs/screenshots/design-approval/`) | Before S2 | Owner | Open |
+| 21 | Look approval of the design system (style guide, G-01, G-05, C-01 in Arabic and English; `mobile/docs/screenshots/design-approval/`), green launcher icon and splash | Before S2 | Owner | Done (2026-12-12, PR #2) |
 
 ## Sprint board – work in execution order (re-ordered 2026-12-12)
 
@@ -47,7 +47,7 @@ was pulled forward as a Proof of Concept, and the lab and all app screens move a
 | 1 | **S0** Decision closure & foundations | **Done** | Register approved; decisions confirmed 2026-12-12 (`docs/DECISIONS.md`); ERD and migrations; one-command Docker stack (IMP-30); Node 24 (IMP-31); CI on the same containers (passed on `0ea1c50`); PR checklist | Figma screens (team) → 4 |
 | 2 | **S1** Matching PoC | **Tested** | WeightedScore / NearestFirst strategies, tuning report script; reused by S6 | Supervisor review of the tuning report |
 | 3 | **S1B** AI PoC | **PoC Tested** | `ai-worker/` FastAPI + OpenCV: blur, glare, exposure on synthetic images, advisory (IMP-32); 5 tests | Evaluation on a registered dataset (GAP-32) → S4A |
-| 4 | **S2** Authentication, roles, consent | **Backend Tested** | Register, login, Google sign-in + one-time phone OTP, reset, refresh rotation, admin TOTP + cookies + CSRF, SD-06 limits; Apple removed (IMP-34); recovery codes and MFA reset (IMP-08); duplicate-cookie refusal (IMP-15) | Real Firebase OTP (Aml's keys, by 15 Dec) → 1; Flutter G-01 – G-06, admin A-01 → 4; edge/VPN → 3 |
+| 4 | **S2** Authentication, roles, consent | **Backend Tested** | Register, login, Google sign-in + one-time phone OTP, reset, refresh rotation, admin TOTP + cookies + CSRF, SD-06 limits; Apple removed (IMP-34); recovery codes and MFA reset (IMP-08); duplicate-cookie refusal (IMP-15) | Real Firebase OTP (Aml's keys, by 15 Dec) → 1; edge/VPN → 3. **App screens (2026-12-13, branch `phase-01-s2-auth-shell`):** Flutter G-01 – G-06, role gate, C-17 / M-10 with DEV OTP; React A-01 (password + TOTP / recovery code) and A-02 shell |
 | 5 | **S3** Profiles, vehicles, file storage | **Backend Tested** | Profile, privacy section, vehicles, photo pipeline, Garage storage, user-bound links | IMP-19 vehicle list review; screens C-15 – C-17, M-10 → 4 |
 | 6 | **S3A** Secure document intake | **Service Tested (Docker form)** | Document service: mTLS, ClamAV, SHA-256, AES-256-GCM with OpenBao, isolated store, integrity blocking, alerts; + IMP-24, 25, 27, 29 and the AI step; 37 tests | Lab parts (firewall rules, Wazuh, ClamAV mirror, step-ca, backups) → 3 |
 | 7 | **S4** Mechanic onboarding & admin verification | **PoC backend (smoke)** | Document upload through M11 with AI findings, submit for review, A-03 queue, A-04 review, admin document viewer, approve (checklist) / reject (reason), audit, real-time notice | Resubmission limits, push, user list/search (US-043), screens M-01/M-02, A-02 – A-04 → 4 |
@@ -326,3 +326,13 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 - Phone run (Galaxy A17) found and fixed: English letter spacing (now 0, also protects Arabic joins), cut-off service-tile titles, cut-off emergency-dialog button, Arabic distance unit.
 - Android build: Gradle wrapper uses the `bin` distribution; Gradle heap capped at 2 GB for 16 GB laptops; NDK 28.2 installed on the developer machine.
 - No backend change. Waiting for the owner's look approval before S2.
+
+## Change record of 2026-12-13 (S2 app screens)
+
+- Owner decisions: IMP-37 and IMP-39 accepted; design-system look, green launcher icon and splash approved (PR #2 merged as `db8d8e5`).
+- **Flutter** (`mobile/`): API client (dio; `x-lang`, `x-app-version`, `x-device-id`; single-flight refresh with rotated tokens; server error codes and localised messages; 426 update screen), tokens and language in secure storage (TD-04), session and go_router role gate (IA-01: customer C-01 or the C-16 gate without a car, INC-09; pending or rejected mechanic one gated screen; verified mechanic three tabs). G-02 welcome, G-03 consent + G-04 registration (customer / mechanic, 18+, notice `2026-12-v1`), G-05 login, G-06 reset (IA-02), one-time phone OTP for Google customers (SD-02), C-17 / M-10 (profile, name, language, privacy notices, logout).
+- DEV OTP only (fixed code `123456`, no SMS) and a simulated Google identity; real Firebase stays on hold. App version set to 1.0.0 so the server's `MIN_APP_VERSION` accepts it. C-16 (S3) and M-01 / M-02 uploads (S4) are gated placeholders.
+- **React** (`web/`): npm workspaces; `packages/ui` (Emerald tokens, MUI theme with RTL, fonts, admin API client with HttpOnly cookies + CSRF header + single renewal); `admin` A-01 login (password, then authenticator code or recovery code) and A-02 dashboard shell (IA-01 sidebar, counts from the server). CI job `web`.
+- Tests: Flutter 48 unit / widget tests (API client, role gate, end-to-end flows on a fake API with the server's contracts) + 8 goldens; opt-in live check against the stack 5 / 5 (`flutter test --tags live --dart-define=LIVE_API=http://127.0.0.1:8080`). Web: Vitest 12 (7 API client, 5 screens), Playwright 2 (Arabic RTL, English LTR). Manual real-stack check of A-01 / A-02 with the real TOTP: cookies HttpOnly + Secure + SameSite=Strict, nothing in `localStorage`, session restored after reload, logout clears the cookies (`web/docs/screenshots/s2/`).
+- No backend change. Smoke unchanged.
+

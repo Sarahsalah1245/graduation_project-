@@ -304,4 +304,277 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get switchLanguage => 'Switch to English';
+
+  @override
+  String get back => 'رجوع';
+
+  @override
+  String get nextLabel => 'التالي';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
+  String get saved => 'اتحفظ';
+
+  @override
+  String get welcomeTitle => 'عربيتك عطلانة؟ Fenak معاك';
+
+  @override
+  String get welcomeBody => 'ميكانيكية موثّقين، مساعدة على الطريق وقطع غيار في القاهرة والجيزة.';
+
+  @override
+  String get haveAccount => 'عندك حساب بالفعل؟';
+
+  @override
+  String get registerTitle => 'إنشاء حساب';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'خطوة $step من $total';
+  }
+
+  @override
+  String get roleQuestion => 'هتستخدم Fenak إزاي؟';
+
+  @override
+  String get roleCustomer => 'محتاج مساعدة لعربيتي';
+
+  @override
+  String get roleCustomerBody => 'اطلب ميكانيكي أو مساعدة على الطريق أو قطع غيار.';
+
+  @override
+  String get roleMechanic => 'أنا ميكانيكي';
+
+  @override
+  String get roleMechanicBody => 'استقبل شغل قريب منك بعد توثيق مستنداتك.';
+
+  @override
+  String get roleRequired => 'اختار اختيار واحد.';
+
+  @override
+  String get detailsTitle => 'بياناتك';
+
+  @override
+  String get firstNameLabel => 'الاسم الأول';
+
+  @override
+  String get lastNameLabel => 'اسم العائلة';
+
+  @override
+  String get nameRequired => 'اكتب اسمك.';
+
+  @override
+  String get newPasswordLabel => 'اعمل كلمة مرور';
+
+  @override
+  String get passwordRule => '8 حروف على الأقل. ابعد عن كلمات المرور المشهورة.';
+
+  @override
+  String get passwordTooShort => 'استخدم 8 حروف على الأقل.';
+
+  @override
+  String get ageConfirm => 'أؤكد إن سني 18 سنة أو أكتر.';
+
+  @override
+  String get ageRequired => 'لازم يكون سنك 18 سنة أو أكتر علشان تستخدم Fenak.';
+
+  @override
+  String get consentTitle => 'خصوصيتك';
+
+  @override
+  String get consentIntro => 'قبل ما تكمل، ده إزاي Fenak بيستخدم بياناتك:';
+
+  @override
+  String get consentPoint1 => 'اسمك ورقم موبايلك بيُستخدموا لحسابك وبيظهروا للطرف التاني في الطلب.';
+
+  @override
+  String get consentPoint2 => 'موقعك بيُستخدم بس وقت ما تطلب خدمة أو تنفّذ شغل. هنطلب الإذن أول ما نحتاجه.';
+
+  @override
+  String get consentPoint3 => 'مستندات الميكانيكية بتتخزن مشفّرة وبيشوفها فريق المراجعة بس.';
+
+  @override
+  String get consentPoint4 => 'تقدر تشوف الإشعار اللي وافقت عليه وتطلب بياناتك من إعدادات حسابك.';
+
+  @override
+  String consentVersion(String version) {
+    return 'إشعار الخصوصية – إصدار $version';
+  }
+
+  @override
+  String get consentAccept => 'قرأت إشعار الخصوصية وموافق عليه.';
+
+  @override
+  String get consentRequired => 'وافق على إشعار الخصوصية علشان تكمل.';
+
+  @override
+  String get otpTitle => 'اكتب الكود';
+
+  @override
+  String otpSubtitle(String phone) {
+    return 'بعتنا كود من 6 أرقام على $phone.';
+  }
+
+  @override
+  String get otpLabel => 'كود من 6 أرقام';
+
+  @override
+  String get otpInvalid => 'اكتب الـ 6 أرقام.';
+
+  @override
+  String get otpWrong => 'الكود ده مش صحيح. جرّب تاني.';
+
+  @override
+  String get otpResend => 'ابعت كود جديد';
+
+  @override
+  String get otpResent => 'اتبعت كود جديد.';
+
+  @override
+  String devOtpCode(String code) {
+    return 'رمز تجريبي (DEV OTP): مفيش SMS. استخدم الكود $code.';
+  }
+
+  @override
+  String get otpUnavailable => 'التحقق من الموبايل مش متاح في النسخة دي لسه.';
+
+  @override
+  String get createAccountButton => 'إنشاء الحساب';
+
+  @override
+  String get googleProfileTitle => 'كمّل بيانات حسابك';
+
+  @override
+  String get googleProfileBody => 'حسابات Google للعملاء بس. الميكانيكية بيسجّلوا برقم الموبايل.';
+
+  @override
+  String get googleUnavailable => 'الدخول بـ Google مش متاح في النسخة دي لسه.';
+
+  @override
+  String get devGoogleNote => 'تجريبي: حساب Google محاكي للموبايل ده.';
+
+  @override
+  String get phoneVerifyTitle => 'أكّد رقم موبايلك';
+
+  @override
+  String get phoneVerifyBody => 'بنأكّد رقم الموبايل مرة واحدة، علشان الميكانيكي يقدر يكلمك وقت الطلب.';
+
+  @override
+  String get sendCode => 'ابعت الكود';
+
+  @override
+  String get verifyButton => 'تأكيد';
+
+  @override
+  String get resetTitle => 'استرجاع كلمة المرور';
+
+  @override
+  String get resetBody => 'اكتب رقم موبايلك. هنبعتلك كود نتأكد بيه إنك إنت.';
+
+  @override
+  String get resetNewPasswordTitle => 'اختار كلمة مرور جديدة';
+
+  @override
+  String get resetSubmit => 'حفظ كلمة المرور الجديدة';
+
+  @override
+  String get resetDone => 'كلمة المرور اتغيرت. اتعمل تسجيل خروج من كل الأجهزة. سجّل دخولك بكلمة المرور الجديدة.';
+
+  @override
+  String get useGoogleSignIn => 'الحساب ده بيستخدم Google. استخدم «المتابعة باستخدام Google» علشان تدخل.';
+
+  @override
+  String get addVehicleTitle => 'أضف عربيتك';
+
+  @override
+  String get addVehicleBody => 'Fenak محتاج ماركة وموديل وسنة عربيتك علشان يلاقيلك الميكانيكي والقطع المناسبة.';
+
+  @override
+  String get addVehicleSoon => 'إضافة العربية هتيجي في التحديث الجاي.';
+
+  @override
+  String get mechanicPendingTitle => 'حسابك تحت المراجعة';
+
+  @override
+  String get mechanicPendingBody => 'ارفع مستنداتك. هتبدأ تستقبل شغل بعد ما تتوثّق.';
+
+  @override
+  String get mechanicRejectedTitle => 'مستنداتك محتاجة تعديل';
+
+  @override
+  String mechanicRejectedReason(String reason) {
+    return 'السبب: $reason';
+  }
+
+  @override
+  String get mechanicDocsSoon => 'رفع المستندات هييجي في التحديث الجاي.';
+
+  @override
+  String get tabJobs => 'الشغل';
+
+  @override
+  String get tabProfile => 'الملف';
+
+  @override
+  String get jobsEmptyTitle => 'مفيش شغل لسه';
+
+  @override
+  String get jobsEmptyBody => 'فعّل التوفر علشان تستقبل شغل. ده هييجي في تحديث لاحق.';
+
+  @override
+  String get publicProfileSoon => 'ملفك العام هييجي في تحديث لاحق.';
+
+  @override
+  String get accountTitle => 'الحساب';
+
+  @override
+  String get profileSection => 'البيانات الشخصية';
+
+  @override
+  String get editName => 'تعديل الاسم';
+
+  @override
+  String get photoSoon => 'صورة الملف: هتيجي في تحديث لاحق.';
+
+  @override
+  String get settingsSection => 'الإعدادات';
+
+  @override
+  String get languageSetting => 'اللغة';
+
+  @override
+  String get privacySection => 'الخصوصية';
+
+  @override
+  String privacyAccepted(String version, String date) {
+    return 'الإشعار $version، وافقت عليه يوم $date';
+  }
+
+  @override
+  String get reconsentNeeded => 'فيه إشعار خصوصية جديد محتاج تراجعه.';
+
+  @override
+  String get verificationLabel => 'التوثيق';
+
+  @override
+  String get statusRejected => 'محتاج تعديل';
+
+  @override
+  String get logout => 'تسجيل الخروج';
+
+  @override
+  String get logoutConfirmTitle => 'تسجيل الخروج؟';
+
+  @override
+  String get logoutConfirmBody => 'هتحتاج رقم موبايلك وكلمة المرور علشان تدخل تاني.';
+
+  @override
+  String get updateTitle => 'حدّث Fenak';
+
+  @override
+  String get updateBody => 'النسخة دي مبقتش مدعومة. نزّل أحدث نسخة علشان تكمل.';
+
+  @override
+  String get networkError => 'مفيش اتصال بـ Fenak. اتأكد من الإنترنت وجرّب تاني.';
 }

@@ -6,12 +6,10 @@
   "confirm": "Confirm",
   "retry": "Try again",
   "comingSoon": "Coming soon",
-
   "languageTitle": "Choose your language",
   "languageSubtitle": "You can change it later in your account settings.",
   "languageArabic": "العربية",
   "languageEnglish": "English",
-
   "loginTitle": "Log in",
   "loginSubtitle": "Welcome back. Log in with your phone number.",
   "phoneLabel": "Phone number",
@@ -31,7 +29,6 @@
   "passwordRequired": "Enter your password.",
   "previewNotConnected": "Design preview: log-in connects to the server in sprint S2.",
   "devOtpBanner": "DEV OTP: simulated codes, no SMS is sent",
-
   "notifications": "Notifications",
   "unreadNotifications": "You have unread notifications",
   "greetingTitle": "Welcome to Fenak",
@@ -55,7 +52,6 @@
   "emergencyDialogBody": "We will alert the nearest verified roadside mechanics.",
   "emergencyDialogConfirm": "Send request",
   "previewEmergencyNotSent": "Design preview: no request was sent.",
-
   "loadingLabel": "Loading…",
   "emptyTitle": "Nothing here yet",
   "emptyBody": "Your requests will appear here.",
@@ -68,14 +64,18 @@
   "permissionDenied": "Location permission is off. You can enter your address instead.",
   "noProviderTitle": "No mechanic available right now",
   "noProviderBody": "We'll keep searching nearby. You can also try again later.",
-
   "distanceKm": "{km} km",
-  "@distanceKm": { "placeholders": { "km": { "type": "String" } } },
+  "@distanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
   "statusVerified": "Verified",
   "statusPending": "Pending review",
   "statusOnTheWay": "On the way",
   "statusEmergency": "Emergency",
-
   "styleGuideTitle": "Fenak style guide",
   "designPreviewTitle": "Design preview",
   "designPreviewNote": "Debug builds only. Screens are previews for design approval; server connections come in sprint S2.",
@@ -104,5 +104,140 @@
   "openLanguage": "G-01 Language",
   "openLogin": "G-05 Log in",
   "openHome": "C-01 Customer home",
-  "switchLanguage": "Switch to Arabic"
+  "switchLanguage": "Switch to Arabic",
+  "back": "Back",
+  "nextLabel": "Next",
+  "save": "Save",
+  "saved": "Saved",
+  "welcomeTitle": "Car trouble? Fenak is here",
+  "welcomeBody": "Verified mechanics, roadside help and spare parts in Cairo and Giza.",
+  "haveAccount": "Already have an account?",
+  "registerTitle": "Create an account",
+  "stepOf": "Step {step} of {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "roleQuestion": "How will you use Fenak?",
+  "roleCustomer": "I need help with my car",
+  "roleCustomerBody": "Request a mechanic, roadside help or spare parts.",
+  "roleMechanic": "I'm a mechanic",
+  "roleMechanicBody": "Get jobs near you once your documents are verified.",
+  "roleRequired": "Choose one option.",
+  "detailsTitle": "Your details",
+  "firstNameLabel": "First name",
+  "lastNameLabel": "Last name",
+  "nameRequired": "Enter your name.",
+  "newPasswordLabel": "Create a password",
+  "passwordRule": "At least 8 characters. Avoid common passwords.",
+  "passwordTooShort": "Use at least 8 characters.",
+  "ageConfirm": "I confirm I am 18 or older.",
+  "ageRequired": "You must be 18 or older to use Fenak.",
+  "consentTitle": "Your privacy",
+  "consentIntro": "Before you continue, here is how Fenak uses your data:",
+  "consentPoint1": "Your name and phone number are used for your account and shown to the other side of a job.",
+  "consentPoint2": "Your location is used only while you request or do a job. We ask for permission when it is first needed.",
+  "consentPoint3": "Mechanics' documents are stored encrypted and seen only by the review team.",
+  "consentPoint4": "You can see the notice you accepted and ask for your data in your account settings.",
+  "consentVersion": "Privacy notice version {version}",
+  "@consentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "consentAccept": "I have read and accept the privacy notice.",
+  "consentRequired": "Accept the privacy notice to continue.",
+  "otpTitle": "Enter the code",
+  "otpSubtitle": "We sent a 6-digit code to {phone}.",
+  "@otpSubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpLabel": "6-digit code",
+  "otpInvalid": "Enter the 6 digits.",
+  "otpWrong": "That code is not correct. Try again.",
+  "otpResend": "Send a new code",
+  "otpResent": "A new code was sent.",
+  "devOtpCode": "DEV OTP: no SMS is sent. Use code {code}.",
+  "@devOtpCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "otpUnavailable": "Phone verification is not available in this build yet.",
+  "createAccountButton": "Create account",
+  "googleProfileTitle": "Complete your account",
+  "googleProfileBody": "Google accounts are for customers. Mechanics register with a phone number.",
+  "googleUnavailable": "Google sign-in is not available in this build yet.",
+  "devGoogleNote": "DEV: simulated Google account for this phone.",
+  "phoneVerifyTitle": "Confirm your phone number",
+  "phoneVerifyBody": "We confirm a phone number once, so mechanics can reach you during a job.",
+  "sendCode": "Send code",
+  "verifyButton": "Verify",
+  "resetTitle": "Reset your password",
+  "resetBody": "Enter your phone number. We'll send a code to confirm it's you.",
+  "resetNewPasswordTitle": "Choose a new password",
+  "resetSubmit": "Save new password",
+  "resetDone": "Password changed. You were signed out on all devices. Log in with your new password.",
+  "useGoogleSignIn": "This account uses Google. Use “Continue with Google” to log in.",
+  "addVehicleTitle": "Add your car",
+  "addVehicleBody": "Fenak needs your car's make, model and year to find the right mechanic and parts.",
+  "addVehicleSoon": "Adding a car arrives in the next update.",
+  "mechanicPendingTitle": "Your account is being reviewed",
+  "mechanicPendingBody": "Upload your documents. You start getting jobs once they are verified.",
+  "mechanicRejectedTitle": "Your documents need changes",
+  "mechanicRejectedReason": "Reason: {reason}",
+  "@mechanicRejectedReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "mechanicDocsSoon": "Document upload arrives in the next update.",
+  "tabJobs": "Jobs",
+  "tabProfile": "Profile",
+  "jobsEmptyTitle": "No jobs yet",
+  "jobsEmptyBody": "Turn on availability to receive jobs. This arrives in a later update.",
+  "publicProfileSoon": "Your public profile arrives in a later update.",
+  "accountTitle": "Account",
+  "profileSection": "Profile",
+  "editName": "Edit name",
+  "photoSoon": "Profile photo: arrives in a later update.",
+  "settingsSection": "Settings",
+  "languageSetting": "Language",
+  "privacySection": "Privacy",
+  "privacyAccepted": "Notice {version}, accepted on {date}",
+  "@privacyAccepted": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "reconsentNeeded": "There is a new privacy notice for you to review.",
+  "verificationLabel": "Verification",
+  "statusRejected": "Needs changes",
+  "logout": "Log out",
+  "logoutConfirmTitle": "Log out?",
+  "logoutConfirmBody": "You'll need your phone number and password to log in again.",
+  "updateTitle": "Update Fenak",
+  "updateBody": "This version is no longer supported. Install the latest version to continue.",
+  "networkError": "No connection to Fenak. Check your internet and try again."
 }

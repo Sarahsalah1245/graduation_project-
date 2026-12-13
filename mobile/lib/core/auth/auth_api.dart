@@ -1,0 +1,60 @@
+import '../api/api_client.dart';
+import 'auth_models.dart';
+
+/// The auth and profile endpoints used in S2 (backend `modules/auth/routes.ts`, `modules/users/routes.ts`).
+/// Unchanged server contracts; the app only calls them.
+class AuthApi {
+  AuthApi(this._api);
+
+  final ApiClient _api;
+
+  /// Current consent notice version (RC-15). Must equal the server's `business.auth.consentNoticeVersion`.
+  static const String consentNoticeVersion = '2026-12-v1';
+
+  Future<Map<String, dynamic>> login(String phone, String password) =>
+      _api.post('/v1/auth/login', {'phone': phone, 'password': password}, false);
+
+  Future<Map<String, dynamic>> register(RegistrationData d, String otpToken) => _api.post('/v1/auth/register', {
+    'role': d.role.name,
+    'firstName': d.firstName,
+    'lastName': d.lastName,
+    'phone': d.phone,
+    'password': d.password,
+    'otpToken': otpToken,
+    'language': d.language,
+    'ageConfirmed': true,
+    'consent': {'accepted': true, 'noticeVersion': d.noticeVersion},
+  }, false);
+
+  /// Google sign-in (customers only, RC-01). Without [profile] a new user gets `registrationRequired`.
+  Future<Map<String, dynamic>> social(
+    String idToken, {
+    ({String firstName, String lastName, String language})? profile,
+  }) => _api.post('/v1/auth/social', {
+    'idToken': idToken,
+    if (profile != null)
+      'profile': {
+        'firstName': profile.firstName,
+        'lastName': profile.lastName,
+        'language': profile.language,
+        'ageConfirmed': true,
+        'consent': {'accepted': true, 'noticeVersion': consentNoticeVersion},
+      },
+  }, false);
+
+  Future<Map<String, dynamic>> verifyPhone(String otpToken) =>
+      _api.post('/v1/auth/phone/verify', {'otpToken': otpToken});
+
+  Future<Map<String, dynamic>> resetPassword(String phone, String otpToken, String newPassword) =>
+      _api.post('/v1/auth/password/reset', {'phone': phone, 'otpToken': otpToken, 'newPassword': newPassword}, false);
+
+  Future<void> logout() => _api.post('/v1/auth/logout', {});
+
+  Future<Profile> me() async => Profile.fromJson(await _api.get('/v1/me'));
+
+  Future<Profile> updateMe({String? firstName, String? lastName, String? language}) async => Profile.fromJson(
+    await _api.patch('/v1/me', {'firstName': ?firstName, 'lastName': ?lastName, 'language': ?language}),
+  );
+
+  Future<PrivacyInfo> privacy() async => PrivacyInfo.fromJson(await _api.get('/v1/me/privacy'));
+}

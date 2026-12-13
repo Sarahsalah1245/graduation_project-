@@ -19,8 +19,8 @@ Status: **Not Started** · **In Progress** · **Implemented** · **Tested** (Vit
 
 | Screen | Figma frame (name, node id) | Spec section | Sprint | Status |
 |---|---|---|---|---|
-| A-01 Login (password + TOTP MFA) | no Figma frame | M10, IMP-08, admin cookies + CSRF | S2 | Not Started |
-| A-02 Dashboard | "A-02 — لوحة تحكم الإدارة" `15:118` | M10 | S2 shell | Not Started |
+| A-01 Login (password + TOTP MFA) | no Figma frame | M10, IMP-08, admin cookies + CSRF | S2 | Tested (Vitest, Playwright, real stack) |
+| A-02 Dashboard | "A-02 — لوحة تحكم الإدارة" `15:118` | M10 | S2 shell | In Progress (shell Tested: IA-01 sidebar, counts) |
 | A-03 Mechanic queue | "A-03 — قائمة التحقق من الميكانيكيين" `15:171` | M3 F-05 | S4A | Not Started |
 | A-04 Document review (AI findings panel) | "A-04 — مراجعة مستندات الميكانيكي" `15:226` | M3, M11, SEC-55 | S4A | Not Started |
 | A-05 Users | no Figma frame | US-043 (list / search moved to S4), F-19 | S4A · S12 | Not Started |

@@ -18,14 +18,14 @@ Status: **Not Started** · **In Progress** · **Implemented** · **Tested** (wid
 | Screen | Figma frame (name, node id) | Spec section | Sprint | Status |
 |---|---|---|---|---|
 | Style guide (debug builds only) | Foundations `2:10`, Components `2:3` | Master §7 | pre-S2 approval | Not Started |
-| G-01 Language | no Figma frame | M1, NFR-010 | S2 | Not Started |
-| G-02 Welcome | no Figma frame | M1 | S2 | Not Started |
-| G-03 Consent | no Figma frame | M1, F-20 | S2 | Not Started |
-| G-04 Registration | no Figma frame | M1, INC-09 (→ C-16) | S2 | Not Started |
-| G-05 Login | no Figma frame | M1, IMP-33 | S2 | Not Started |
-| G-06 Password recovery | no Figma frame | RC-02, IA-02 | S2 | Not Started |
+| G-01 Language | no Figma frame | M1, NFR-010 | S2 | Tested |
+| G-02 Welcome | no Figma frame | M1 | S2 | Tested |
+| G-03 Consent | no Figma frame | M1, F-20 | S2 | Tested |
+| G-04 Registration | no Figma frame | M1, INC-09 (→ C-16) | S2 | Tested (DEV OTP; Firebase on hold) |
+| G-05 Login | no Figma frame | M1, IMP-33 | S2 | Tested (DEV Google; Firebase on hold) |
+| G-06 Password recovery | no Figma frame | RC-02, IA-02 | S2 | Tested (DEV OTP) |
 | Update required (`UPDATE_REQUIRED`) | no Figma frame | IMP-34 | S2 | Not Started |
-| C-01 Home | "C-01 Customer Home — Arabic" `12:2` (English draft `2:77`, archived) | M4, M6, IA-01 | S2 shell · S5 · S8 | Not Started |
+| C-01 Home | "C-01 Customer Home — Arabic" `12:2` (English draft `2:77`, archived) | M4, M6, IA-01 | S2 shell · S5 · S8 | In Progress (S2 shell: tabs, Account = C-17) |
 | C-02 Service request | "C-02 — إنشاء طلب خدمة" `15:16` | M4 F-07, BR-10 | S5 | Not Started |
 | C-03 Location | "C-03 — تحديد الموقع" `16:16` | M4, F-22 | S5 | Not Started |
 | C-04 Review and confirm | "C-04 — مراجعة الطلب" `16:28` | M4 | S5 | Not Started |
@@ -41,7 +41,7 @@ Status: **Not Started** · **In Progress** · **Implemented** · **Tested** (wid
 | C-14 Part details and vendor offers | "C-14 — تفاصيل القطعة وعروض الموردين" `16:165` | M8, M12 | S11 / S11A | Not Started |
 | C-15 Vehicles and service history | no Figma frame | M2 F-03 | S3 (history S10) | Not Started |
 | C-16 Add / edit vehicle | no Figma frame | M2 F-03 | S3 | Not Started |
-| C-17 Profile and settings | no Figma frame | M1 F-02 | S2 | Not Started |
+| C-17 Profile and settings | no Figma frame | M1 F-02 | S2 | Tested (photo, phone change later) |
 | C-18 Reports | no Figma frame | F-16 | S10 | Not Started |
 | C-19 Wallet and receipts | no Figma frame | Revision 5 (payments) | S11B – **Blocked** (Paymob sandbox keys) | Not Started |
 | M-01 Verification status | "M-01 — حالة التحقق" `16:184` | M3 F-04 | S4 | Not Started |
@@ -53,7 +53,7 @@ Status: **Not Started** · **In Progress** · **Implemented** · **Tested** (wid
 | M-07 Parts for job | no Figma frame | M8, M12 | S11 | Not Started |
 | M-08 Expertise, availability, location | "M-08 — التخصص والتوفر" `16:218` | M3 F-06, INC-09 opt-in | S5 | Not Started |
 | M-09 Reviews and history | "M-09 — التقييمات وسجل الخدمة" `16:238` | F-15, F-17 | S10 | Not Started |
-| M-10 Profile and settings | no Figma frame | M1 F-02 | S2 | Not Started |
+| M-10 Profile and settings | no Figma frame | M1 F-02 | S2 | Tested (photo, phone change later) |
 | M-11 Earnings and wallet | no Figma frame | Revision 5 (payments) | S11B – **Blocked** (keys) | Not Started |
 
 ## Figma differences to report to the designer

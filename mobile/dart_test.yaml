@@ -2,3 +2,5 @@
 # developer's Windows machine. CI runs `flutter test --exclude-tags golden`.
 tags:
   golden:
+  # Opt-in calls to the local stack; skipped unless LIVE_API is set (test/live_stack_test.dart).
+  live:

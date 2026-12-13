@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 import 'app.dart';
-import 'core/locale/locale_controller.dart';
+import 'core/app_services.dart';
+import 'core/device/device_identity.dart';
+import 'core/storage/key_value_store.dart';
 
-void main() {
-  runApp(ChangeNotifierProvider(create: (_) => LocaleController(), child: const FenakApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final store = SecureKeyValueStore();
+  final services = AppServices.create(store: store, identity: await DeviceIdentity.load(store));
+  runApp(FenakRoot(services: services));
+  await services.start();
 }

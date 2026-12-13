@@ -162,6 +162,19 @@ vendors, cheapest first; the Pending vendor is hidden (BR-V2); spark plugs (othe
 Ordering, payment and delivery are out of scope (S11A, BR-V6). Payments stay in Paymob test mode and are
 not part of this demo.
 
+## Flow 1 in the apps (from S2, not part of the `milestone-6-demo` tag)
+
+- **Phone (Android, USB):** `adb reverse tcp:8080 tcp:8080`, then `cd mobile && flutter run --dart-define=OTP_MODE=dev`.
+  First start: language (G-01) → welcome. Register a customer or a mechanic with any free `010…` number;
+  the phone code is `123456` (DEV OTP banner, no SMS). A new customer lands on the "Add your car" gate
+  (C-16 is S3); a new mechanic on the review gate (M-02 upload is S4). Log in as the seeded verified
+  mechanic `01000000101` to see the three job tabs; Account shows profile, language, privacy notices
+  and logout. "Forgot password?" runs G-06 with the same code.
+- **Admin (browser):** `cd web && npm install && npm run dev:admin`, open `http://127.0.0.1:5173`, sign in with
+  `01000000901` + `DEMO_PASSWORD`, then the code from `npm run demo:totp` (or a recovery code). The
+  dashboard shows the counts from `GET /v1/admin/dashboard`. Arabic (RTL) is the default; the button at
+  the top switches to English.
+
 ## If something goes wrong
 
 | Symptom | Fix |
