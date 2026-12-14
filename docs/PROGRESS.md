@@ -336,3 +336,7 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 - Tests: Flutter 48 unit / widget tests (API client, role gate, end-to-end flows on a fake API with the server's contracts) + 8 goldens; opt-in live check against the stack 5 / 5 (`flutter test --tags live --dart-define=LIVE_API=http://127.0.0.1:8080`). Web: Vitest 12 (7 API client, 5 screens), Playwright 2 (Arabic RTL, English LTR). Manual real-stack check of A-01 / A-02 with the real TOTP: cookies HttpOnly + Secure + SameSite=Strict, nothing in `localStorage`, session restored after reload, logout clears the cookies (`web/docs/screenshots/s2/`).
 - No backend change. Smoke unchanged.
 
+
+## Change record of 2026-12-13 (lab hardware request)
+
+- New `docs/LAB_HARDWARE_REQUEST.md` for University IT: three options (one 32 GB Proxmox host, VMs on the university platform, or two isolated 16 GB PCs), the slim lab budget of decision 7 updated to the repository (Garage instead of MinIO, two Kali, combined Management and Monitoring machines; ≈ 28 GB all on), staging, SEC-68 isolation rules and questions for IT. No code change.
