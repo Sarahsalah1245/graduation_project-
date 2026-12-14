@@ -75,14 +75,22 @@ String errorText(AppLocalizations l10n, ApiException e) => switch (e.code) {
   _ => e.message ?? l10n.errorBody,
 };
 
+/// Wraps Latin or digit text (phone numbers, notice versions) in a left-to-right isolate so it
+/// keeps its order inside an Arabic sentence ("2026-12-v1" otherwise shows as "v1-12-2026").
+String ltrIsolate(String value) => '\u2066$value\u2069';
+
 /// A form-level error, announced to screen readers (live region).
+/// Keep it in the widget list even when there is no error ([message] null draws nothing): adding it
+/// only on error shifts the fields below it, and Flutter then rebuilds them empty (found on the phone).
 class FormErrorBanner extends StatelessWidget {
   const FormErrorBanner({super.key, required this.message});
 
-  final String message;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
+    final message = this.message;
+    if (message == null) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
     return Semantics(
       liveRegion: true,
@@ -141,7 +149,7 @@ class OtpEntry extends StatelessWidget {
           InfoBanner.devOtp(message: l10n.devOtpCode(devCode!)),
           const SizedBox(height: FenakSpacing.lg),
         ],
-        Text(l10n.otpSubtitle('\u2066$phone\u2069'), style: text.bodyMedium),
+        Text(l10n.otpSubtitle(ltrIsolate(phone)), style: text.bodyMedium),
         const SizedBox(height: FenakSpacing.lg),
         FenakTextField(
           fieldKey: const Key('otp-code'),

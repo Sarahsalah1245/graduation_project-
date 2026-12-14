@@ -28,6 +28,9 @@ Firebase keys arrive. Demo accounts: `docs/DEMO.md` (password from your `.env`).
 
 No key is ever committed.
 
+Screenshots of the S2 screens on the phone, against the local stack: `docs/screenshots/s2/` (status and
+navigation bars cropped; the test customer's number blurred).
+
 ## Checks
 
 ```bash

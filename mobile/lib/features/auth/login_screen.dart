@@ -59,8 +59,11 @@ class _LoginView extends StatelessWidget {
           const SizedBox(height: FenakSpacing.lg),
         ],
         PageHeading(title: l10n.loginTitle, subtitle: l10n.loginSubtitle),
-        if (session.sessionExpiredNotice && vm.error == null) FormErrorBanner(message: l10n.sessionExpired),
-        if (vm.error != null) FormErrorBanner(message: errorText(l10n, vm.error!)),
+        FormErrorBanner(
+          message: vm.error != null
+              ? errorText(l10n, vm.error!)
+              : (session.sessionExpiredNotice ? l10n.sessionExpired : null),
+        ),
         AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

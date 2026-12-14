@@ -108,7 +108,7 @@ class _PhoneVerifyView extends StatelessWidget {
       onBack: vm.changeNumber,
       children: [
         PageHeading(title: l10n.phoneVerifyTitle, subtitle: vm.codeSent ? null : l10n.phoneVerifyBody),
-        if (vm.error != null) FormErrorBanner(message: errorText(l10n, vm.error!)),
+        FormErrorBanner(message: vm.error == null ? null : errorText(l10n, vm.error!)),
         if (!vm.codeSent)
           FenakTextField(
             fieldKey: const Key('verify-phone'),
