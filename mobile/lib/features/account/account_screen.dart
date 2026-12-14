@@ -153,7 +153,7 @@ class _AccountScreenState extends State<AccountScreen> {
           for (final c in _privacy!.consents)
             _Tile(
               icon: Icons.verified_user_outlined,
-              title: l10n.privacyAccepted(c.version, dateFormat.format(c.acceptedAt.toLocal())),
+              title: l10n.privacyAccepted(ltrIsolate(c.version), dateFormat.format(c.acceptedAt.toLocal())),
             ),
         ] else if (_privacyFailed)
           _Tile(icon: Icons.cloud_off_rounded, title: l10n.networkError, onTap: _loadPrivacy)
@@ -289,7 +289,7 @@ class _EditNameDialogState extends State<_EditNameDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (_error != null) FormErrorBanner(message: _error!),
+            FormErrorBanner(message: _error),
             FenakTextField(
               fieldKey: const Key('edit-first'),
               controller: _first,

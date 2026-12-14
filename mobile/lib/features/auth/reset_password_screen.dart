@@ -170,8 +170,9 @@ class _ResetView extends StatelessWidget {
             subtitle: vm.step == ResetStep.phone ? l10n.resetBody : null,
             step: l10n.stepOf(vm.step.index + 1, 3),
           ),
-          if (vm.error != null)
-            FormErrorBanner(message: vm.usesGoogle ? l10n.useGoogleSignIn : errorText(l10n, vm.error!)),
+          FormErrorBanner(
+            message: vm.error == null ? null : (vm.usesGoogle ? l10n.useGoogleSignIn : errorText(l10n, vm.error!)),
+          ),
           ...switch (vm.step) {
             ResetStep.phone => [
               FenakTextField(
@@ -198,7 +199,6 @@ class _ResetView extends StatelessWidget {
               FenakTextField(
                 fieldKey: const Key('reset-password'),
                 label: l10n.newPasswordLabel,
-                hint: l10n.passwordRule,
                 obscureText: vm.obscurePassword,
                 textDirection: TextDirection.ltr,
                 autofillHints: const [AutofillHints.newPassword],

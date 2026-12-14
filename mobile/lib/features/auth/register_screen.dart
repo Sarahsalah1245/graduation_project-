@@ -96,7 +96,7 @@ class _RegisterViewState extends State<_RegisterView> {
             const SizedBox(height: FenakSpacing.lg),
           ],
           PageHeading(title: title, subtitle: subtitle, step: l10n.stepOf(vm.stepIndex + 1, vm.steps.length)),
-          if (vm.error != null) FormErrorBanner(message: errorText(l10n, vm.error!)),
+          FormErrorBanner(message: vm.error == null ? null : errorText(l10n, vm.error!)),
           ...switch (vm.step) {
             RegisterStep.role => _role(context, l10n, vm),
             RegisterStep.details => _details(l10n, vm),
@@ -225,7 +225,6 @@ class _RegisterViewState extends State<_RegisterView> {
         fieldKey: const Key('reg-password'),
         controller: _password,
         label: l10n.newPasswordLabel,
-        hint: l10n.passwordRule,
         obscureText: vm.obscurePassword,
         textDirection: TextDirection.ltr,
         autofillHints: const [AutofillHints.newPassword],
@@ -241,6 +240,9 @@ class _RegisterViewState extends State<_RegisterView> {
           onPressed: vm.togglePassword,
         ),
       ),
+      // The rule is too long for a hint inside the field (it was cut off on the phone).
+      const SizedBox(height: FenakSpacing.xs),
+      Text(l10n.passwordRule, style: Theme.of(context).textTheme.bodySmall),
     ],
     const SizedBox(height: FenakSpacing.md),
     CheckRow(
@@ -275,7 +277,7 @@ class _RegisterViewState extends State<_RegisterView> {
                   ],
                 ),
               ),
-            Text(l10n.consentVersion(vm.noticeVersion), style: text.bodySmall),
+            Text(l10n.consentVersion(ltrIsolate(vm.noticeVersion)), style: text.bodySmall),
           ],
         ),
       ),

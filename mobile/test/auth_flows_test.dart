@@ -79,6 +79,19 @@ void main() {
     await tapKey(tester, 'login-submit');
     expect(find.text('Incorrect login details.'), findsOneWidget);
     expect(find.byType(LoginScreen), findsOneWidget);
+    // Found on the phone: the banner above the form must not wipe what the user typed.
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(of: find.byKey(const Key('login-phone')), matching: find.byType(EditableText)),
+          )
+          .controller
+          .text,
+      '01000000999',
+    );
+    // A second try sends what is on screen.
+    await tapKey(tester, 'login-submit');
+    expect(backend.callsTo('POST /v1/auth/login').last.body, {'phone': '01000000999', 'password': 'wrong'});
   });
 
   testWidgets('G-05 offline shows the connection message', (tester) async {
@@ -150,7 +163,7 @@ void main() {
     await tapKey(tester, 'register-next');
 
     expect(find.text('Your privacy'), findsOneWidget);
-    expect(find.text('Privacy notice version 2026-12-v1'), findsOneWidget);
+    expect(find.text('Privacy notice version \u20662026-12-v1\u2069'), findsOneWidget);
     await tapKey(tester, 'register-next');
     expect(find.text('Accept the privacy notice to continue.'), findsOneWidget);
     await tapKey(tester, 'reg-consent');
@@ -298,7 +311,7 @@ void main() {
     await pumpApp(tester, s);
     await tester.tap(find.text('Account'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Notice 2026-12-v1, accepted on'), findsOneWidget);
+    expect(find.textContaining('Notice \u20662026-12-v1\u2069, accepted on'), findsOneWidget);
 
     await tapKey(tester, 'account-edit-name');
     await tester.enterText(find.byKey(const Key('edit-first')), 'Renamed');

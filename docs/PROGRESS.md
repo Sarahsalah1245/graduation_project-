@@ -340,3 +340,10 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 ## Change record of 2026-12-13 (lab hardware request)
 
 - New `docs/LAB_HARDWARE_REQUEST.md` for University IT: three options (one 32 GB Proxmox host, VMs on the university platform, or two isolated 16 GB PCs), the slim lab budget of decision 7 updated to the repository (Garage instead of MinIO, two Kali, combined Management and Monitoring machines; ≈ 28 GB all on), staging, SEC-68 isolation rules and questions for IT. No code change.
+
+## Change record of 2026-12-15 (S2 phone check)
+
+- S2 screens run on the Galaxy A17 against the local stack (DEV OTP): G-01, G-02, G-04 role / details / errors, G-03 consent, code step (wrong and right code), C-16 gate, logout, G-05 error, verified mechanic tabs, M-10 account (edit name, language AR ↔ EN, privacy, logout confirmation), G-06 reset to the end. Screenshots in `mobile/docs/screenshots/s2/`.
+- Found and fixed: (1) a failed login wiped the phone and password fields on screen while the app kept the old values, because the error banner was inserted above the form; the banner now keeps its place on every form (login, phone check, registration, reset, edit name), with a regression test. (2) The privacy-notice version showed reversed in Arabic ("v1-12-2026") on the consent step and the account screen; now isolated left-to-right, tests updated to check it. (3) The password rule was cut off as a hint inside the field; now shown in full under it.
+- Tests: 48 + 8 goldens pass; analyze clean. No backend change.
+
