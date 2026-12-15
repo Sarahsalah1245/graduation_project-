@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,8 @@ import '../../core/app_services.dart';
 import '../../core/auth/auth_models.dart';
 import '../../core/auth/session_controller.dart';
 import '../../core/locale/locale_controller.dart';
+import '../../core/media/photo_picker.dart';
+import '../../core/routing/routes.dart';
 import '../../core/theme/fenak_tokens.dart';
 import '../../core/validation/validators.dart';
 import '../../core/widgets/widgets.dart';
@@ -17,7 +20,8 @@ import '../auth/auth_widgets.dart';
 /// C-17 (customer) / M-10 (mechanic) Profile and settings, no Figma frame.
 /// Shows the own profile (`GET /v1/me`), edits the name (`PATCH /v1/me`), switches the language on the
 /// device and in the profile, lists the accepted privacy notices (`GET /v1/me/privacy`) and logs out
-/// (`POST /v1/auth/logout`). Profile photo and phone change arrive in later sprints.
+/// (`POST /v1/auth/logout`). S3: profile photo (`PUT` / `DELETE /v1/me/photo`), phone change
+/// (`POST /v1/me/phone`) and, for customers, the way to C-15 My cars.
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key});
 
@@ -28,6 +32,7 @@ class AccountScreen extends StatefulWidget {
 class _AccountScreenState extends State<AccountScreen> {
   PrivacyInfo? _privacy;
   bool _privacyFailed = false;
+  bool _photoBusy = false;
 
   @override
   void initState() {
@@ -73,6 +78,64 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  Future<void> _photo(Profile p) async {
+    final l10n = AppLocalizations.of(context);
+    final services = context.read<AppServices>();
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('photo-camera'),
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(l10n.photoFromCamera),
+              onTap: () => Navigator.of(ctx).pop('camera'),
+            ),
+            ListTile(
+              key: const Key('photo-gallery'),
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.photoFromGallery),
+              onTap: () => Navigator.of(ctx).pop('gallery'),
+            ),
+            if (p.photoUrl != null)
+              ListTile(
+                key: const Key('photo-remove'),
+                leading: const Icon(Icons.delete_outline_rounded, color: FenakColors.emergency),
+                title: Text(l10n.photoRemove, style: const TextStyle(color: FenakColors.emergency)),
+                onTap: () => Navigator.of(ctx).pop('remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    try {
+      if (choice == 'remove') {
+        setState(() => _photoBusy = true);
+        await services.auth.removePhoto();
+        await services.session.reloadProfile();
+        if (mounted) _snack(l10n.photoRemoved);
+        return;
+      }
+      final bytes = await services.photos.pick(choice == 'camera' ? PhotoSourceKind.camera : PhotoSourceKind.gallery);
+      if (bytes == null || !mounted) return;
+      setState(() => _photoBusy = true);
+      await services.auth.uploadPhoto(bytes);
+      await services.session.reloadProfile();
+      if (mounted) _snack(l10n.photoUpdated);
+    } on ApiException catch (e) {
+      // The previous photo stays (TC-PRF-004); the server message says why.
+      if (mounted) _snack(errorText(l10n, e));
+    } on PlatformException {
+      if (mounted) _snack(l10n.permissionDenied);
+    } finally {
+      if (mounted) setState(() => _photoBusy = false);
+    }
+  }
+
   Future<void> _logout() async {
     final l10n = AppLocalizations.of(context);
     final ok = await showFenakConfirmation(
@@ -103,13 +166,11 @@ class _AccountScreenState extends State<AccountScreen> {
         FenakCard(
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: FenakColors.brandSubtle,
-                child: Text(
-                  p.firstName.isEmpty ? '?' : p.firstName.characters.first,
-                  style: text.titleLarge!.copyWith(color: FenakColors.primary),
-                ),
+              _ProfileAvatar(
+                key: const Key('account-avatar'),
+                profile: p,
+                busy: _photoBusy,
+                onTap: _photoBusy ? null : () => _photo(p),
               ),
               const SizedBox(width: FenakSpacing.md),
               Expanded(
@@ -136,7 +197,29 @@ class _AccountScreenState extends State<AccountScreen> {
           title: l10n.editName,
           onTap: () => _editName(p),
         ),
-        _Tile(icon: Icons.photo_camera_outlined, title: l10n.photoSoon),
+        _Tile(
+          key: const Key('account-photo'),
+          icon: Icons.photo_camera_outlined,
+          title: p.photoUrl == null ? l10n.photoAdd : l10n.photoChange,
+          onTap: _photoBusy ? null : () => _photo(p),
+        ),
+        _Tile(
+          key: const Key('account-phone'),
+          icon: Icons.phone_iphone_rounded,
+          title: l10n.phoneChangeTitle,
+          onTap: () => context.push(p.isMechanic ? Routes.mechanicPhone : Routes.customerPhone),
+        ),
+        if (!p.isMechanic) ...[
+          const SizedBox(height: FenakSpacing.lg),
+          _SectionTitle(l10n.vehiclesTitle),
+          _Tile(
+            key: const Key('account-vehicles'),
+            icon: Icons.directions_car_outlined,
+            title: l10n.vehiclesTitle,
+            trailing: p.vehicleCount == null ? null : '${p.vehicleCount}',
+            onTap: () => context.push(Routes.vehicles),
+          ),
+        ],
         const SizedBox(height: FenakSpacing.lg),
         _SectionTitle(l10n.settingsSection),
         _Tile(
@@ -169,6 +252,98 @@ class _AccountScreenState extends State<AccountScreen> {
           onPressed: _logout,
         ),
       ],
+    );
+  }
+}
+
+/// The profile photo, loaded through the user-bound link with the bearer token (SEC-16); initials when
+/// there is no photo or it cannot be loaded.
+class _ProfileAvatar extends StatefulWidget {
+  const _ProfileAvatar({super.key, required this.profile, required this.busy, this.onTap});
+
+  final Profile profile;
+  final bool busy;
+  final VoidCallback? onTap;
+
+  @override
+  State<_ProfileAvatar> createState() => _ProfileAvatarState();
+}
+
+class _ProfileAvatarState extends State<_ProfileAvatar> {
+  Uint8List? _bytes;
+  String? _loadedFor;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(_ProfileAvatar old) {
+    super.didUpdateWidget(old);
+    _load();
+  }
+
+  Future<void> _load() async {
+    final url = widget.profile.photoUrl;
+    if (url == _loadedFor) return;
+    _loadedFor = url;
+    if (url == null) {
+      setState(() => _bytes = null);
+      return;
+    }
+    try {
+      final bytes = await context.read<AppServices>().auth.photo(url);
+      if (mounted && _loadedFor == url) setState(() => _bytes = bytes.isEmpty ? null : bytes);
+    } on ApiException {
+      if (mounted && _loadedFor == url) setState(() => _bytes = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final text = Theme.of(context).textTheme;
+    final p = widget.profile;
+    final bytes = _bytes;
+    return Semantics(
+      button: widget.onTap != null,
+      label: bytes != null ? l10n.photoOf(p.firstName) : (p.photoUrl == null ? l10n.photoAdd : l10n.photoChange),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: widget.onTap,
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: FenakColors.brandSubtle,
+                foregroundImage: bytes == null ? null : MemoryImage(bytes),
+                child: Text(
+                  p.firstName.isEmpty ? '?' : p.firstName.characters.first,
+                  style: text.titleLarge!.copyWith(color: FenakColors.primary),
+                ),
+              ),
+              if (widget.busy)
+                const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2)),
+              if (!widget.busy)
+                const PositionedDirectional(
+                  end: 0,
+                  bottom: 0,
+                  child: CircleAvatar(
+                    radius: 10,
+                    backgroundColor: FenakColors.primary,
+                    child: Icon(Icons.photo_camera_rounded, size: 12, color: FenakColors.surface),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

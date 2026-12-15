@@ -31,6 +31,23 @@ class SessionController extends ChangeNotifier {
 
   String? _next;
 
+  /// What the role gate decides on. The router listens to this, not to every session change: a reloaded
+  /// profile (new name, photo, phone or another car) must not rebuild the pages the user has open (found in
+  /// S3: the phone-change page was recreated before it could close).
+  final ValueNotifier<Object?> routing = ValueNotifier<Object?>(null);
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    routing.value = (status, destination, languageChosen, sessionExpiredNotice);
+  }
+
+  @override
+  void dispose() {
+    routing.dispose();
+    super.dispose();
+  }
+
   Destination get destination {
     if (updateRequired) return Destination.updateRequired;
     if (status != SessionStatus.signedIn) return languageChosen ? Destination.welcome : Destination.language;

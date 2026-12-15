@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import '../api/api_client.dart';
+import '../media/photo_picker.dart';
 import 'auth_models.dart';
 
 /// The auth and profile endpoints used in S2 (backend `modules/auth/routes.ts`, `modules/users/routes.ts`).
@@ -57,4 +60,17 @@ class AuthApi {
   );
 
   Future<PrivacyInfo> privacy() async => PrivacyInfo.fromJson(await _api.get('/v1/me/privacy'));
+
+  /// Profile photo (US-005 AC2): image bytes, compressed on the phone first. Returns the new photo link.
+  Future<String?> uploadPhoto(Uint8List image) async =>
+      (await _api.putBytes('/v1/me/photo', image, imageContentType(image)))['photoUrl'] as String?;
+
+  Future<void> removePhoto() => _api.delete('/v1/me/photo');
+
+  /// Photo bytes through the user-bound link.
+  Future<Uint8List> photo(String photoUrl) => _api.getBytes(photoUrl);
+
+  /// Phone change (RC-02, GAP-31): current password + a code sent to the new number. Returns the new phone.
+  Future<String> changePhone({required String currentPassword, required String otpToken}) async =>
+      (await _api.post('/v1/me/phone', {'currentPassword': currentPassword, 'otpToken': otpToken}))['phone'] as String;
 }

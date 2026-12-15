@@ -290,6 +290,18 @@ async function main(): Promise<void> {
   const otherCustomer = await signUp('customer', 'Nour');
   check((await call('GET', `/v1/parts?vehicleId=${vehicle.body.id}`, { token: otherCustomer.token })).status === 404, "another customer cannot browse with someone else's car");
 
+  // ------------------------------------------------------------ 6. default vehicle (S3, AL-07)
+  console.log('6. default vehicle');
+  const car1 = await call('POST', '/v1/vehicles', { token: otherCustomer.token, body: { make: 'Toyota', model: 'Corolla', year: 2015 } });
+  const car2 = await call('POST', '/v1/vehicles', { token: otherCustomer.token, body: { make: 'Kia', model: 'Rio', year: 2019 } });
+  check(car1.body.isDefault === true && car2.body.isDefault === false, 'the first car becomes the default car');
+  const switched = await call('PUT', `/v1/vehicles/${car2.body.id}/default`, { token: otherCustomer.token });
+  const afterSwitch = (await call('GET', '/v1/vehicles', { token: otherCustomer.token })).body.vehicles as { id: string; isDefault: boolean }[];
+  check(switched.status === 200 && afterSwitch.filter((v) => v.isDefault).map((v) => v.id).join() === car2.body.id, 'the customer changes the default car; exactly one default');
+  await call('DELETE', `/v1/vehicles/${car2.body.id}`, { token: otherCustomer.token });
+  const afterRemove = (await call('GET', '/v1/vehicles', { token: otherCustomer.token })).body.vehicles as { id: string; isDefault: boolean }[];
+  check(afterRemove.length === 1 && afterRemove[0]!.id === car1.body.id && afterRemove[0]!.isDefault, 'removing the default car makes the remaining car the default');
+
   console.log(results.join('\n'));
   console.log(failures ? `\nSMOKE TEST FAILED: ${failures} check(s)` : `\nSMOKE TEST PASSED: ${results.length} checks`);
   process.exit(failures ? 1 : 0);

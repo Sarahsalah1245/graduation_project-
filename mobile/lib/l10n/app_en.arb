@@ -195,7 +195,6 @@
   "useGoogleSignIn": "This account uses Google. Use “Continue with Google” to log in.",
   "addVehicleTitle": "Add your car",
   "addVehicleBody": "Fenak needs your car's make, model and year to find the right mechanic and parts.",
-  "addVehicleSoon": "Adding a car arrives in the next update.",
   "mechanicPendingTitle": "Your account is being reviewed",
   "mechanicPendingBody": "Upload your documents. You start getting jobs once they are verified.",
   "mechanicRejectedTitle": "Your documents need changes",
@@ -216,7 +215,6 @@
   "accountTitle": "Account",
   "profileSection": "Profile",
   "editName": "Edit name",
-  "photoSoon": "Profile photo: arrives in a later update.",
   "settingsSection": "Settings",
   "languageSetting": "Language",
   "privacySection": "Privacy",
@@ -239,5 +237,100 @@
   "logoutConfirmBody": "You'll need your phone number and password to log in again.",
   "updateTitle": "Update Fenak",
   "updateBody": "This version is no longer supported. Install the latest version to continue.",
-  "networkError": "No connection to Fenak. Check your internet and try again."
+  "networkError": "No connection to Fenak. Check your internet and try again.",
+  "vehiclesTitle": "My cars",
+  "vehiclesSubtitle": "Your default car is used for new requests and for spare parts.",
+  "vehicleDefault": "Default",
+  "vehicleMakeDefault": "Make default",
+  "vehicleDefaultSet": "{car} is now your default car.",
+  "@vehicleDefaultSet": {
+    "placeholders": {
+      "car": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleEdit": "Edit",
+  "vehicleRemove": "Remove",
+  "vehicleActions": "Options for {car}",
+  "@vehicleActions": {
+    "placeholders": {
+      "car": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleRemoveTitle": "Remove this car?",
+  "vehicleRemoveBody": "{car} will be removed from your cars. Past requests keep their details.",
+  "@vehicleRemoveBody": {
+    "placeholders": {
+      "car": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleRemoveLastBody": "{car} is your only car. You'll need to add a car again before you can request help.",
+  "@vehicleRemoveLastBody": {
+    "placeholders": {
+      "car": {
+        "type": "String"
+      }
+    }
+  },
+  "vehicleRemoved": "Car removed.",
+  "vehicleAdd": "Add a car",
+  "vehicleLimitReached": "You can save up to {max} cars.",
+  "@vehicleLimitReached": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "vehicleEditTitle": "Edit car",
+  "vehicleFormBody": "Choose your car from the list so we can match the right mechanics and parts.",
+  "vehicleMakeLabel": "Make",
+  "vehicleModelLabel": "Model",
+  "vehicleYearLabel": "Year",
+  "vehicleMakeHint": "Choose the make",
+  "vehicleModelHint": "Choose the model",
+  "vehicleModelFirst": "Choose the make first",
+  "vehicleYearHint": "Choose the year",
+  "vehicleMakeRequired": "Choose the make.",
+  "vehicleModelRequired": "Choose the model.",
+  "vehicleYearRequired": "Choose the year.",
+  "vehicleSave": "Save car",
+  "vehicleSaved": "Car saved.",
+  "vehicleCount": "{count} of {max}",
+  "@vehicleCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "photoAdd": "Add a profile photo",
+  "photoChange": "Change profile photo",
+  "photoRemove": "Remove photo",
+  "photoFromCamera": "Take a photo",
+  "photoFromGallery": "Choose from your photos",
+  "photoUpdated": "Photo updated.",
+  "photoRemoved": "Photo removed.",
+  "photoOf": "Profile photo of {name}",
+  "@photoOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "phoneChangeTitle": "Change phone number",
+  "phoneChangeBody": "We'll send a code to the new number. Your current password confirms it's you.",
+  "newPhoneLabel": "New phone number",
+  "currentPasswordLabel": "Current password",
+  "phoneSame": "This is already your number.",
+  "phoneChanged": "Phone number changed. Use it from now on to log in."
 }

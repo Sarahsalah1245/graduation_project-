@@ -49,6 +49,47 @@ void main() {
     expect(await landing(Fixtures.mechanic('rejected', reason: 'Photo unclear')), Routes.mechanicGate);
   });
 
+  test(
+    'the router is told only when the role gate could move the user (open pages survive a profile reload)',
+    () async {
+      var cars = 2;
+      var name = 'Test';
+      final backend = FakeBackend()
+        ..on('GET /v1/me', (_) => (200, {...Fixtures.customer(vehicles: cars), 'firstName': name}));
+      final s = fakeServices(backend, stored: signedIn);
+      await s.session.start();
+      var signals = 0;
+      s.session.routing.addListener(() => signals++);
+
+      name = 'Renamed';
+      cars = 1;
+      await s.session.reloadProfile(); // new name, one car fewer: still C-01
+      expect(s.session.profile!.firstName, 'Renamed');
+      expect(signals, 0);
+
+      cars = 0;
+      await s.session.reloadProfile(); // the last car removed: back to the C-16 gate
+      expect(signals, 1);
+      expect(Routes.redirect(s.session, Routes.vehicles), Routes.addVehicle);
+    },
+  );
+
+  test('S3 pages open only under the own destination (C-15, phone change)', () async {
+    expect(await landing(Fixtures.customer(), from: Routes.vehicles), Routes.vehicles);
+    expect(await landing(Fixtures.customer(), from: Routes.vehicleForm), Routes.vehicleForm);
+    expect(await landing(Fixtures.customer(), from: Routes.customerPhone), Routes.customerPhone);
+    // Without a car the customer stays on the C-16 gate (BR-10).
+    expect(await landing(Fixtures.customer(vehicles: 0), from: Routes.vehicles), Routes.addVehicle);
+    expect(await landing(Fixtures.customer(vehicles: 0), from: Routes.customerPhone), Routes.addVehicle);
+    // Mechanics never reach customer pages; only a verified mechanic reaches its phone change.
+    expect(await landing(Fixtures.mechanic('verified'), from: Routes.vehicles), Routes.mechanic);
+    expect(await landing(Fixtures.mechanic('verified'), from: Routes.mechanicPhone), Routes.mechanicPhone);
+    expect(await landing(Fixtures.mechanic('pending'), from: Routes.mechanicPhone), Routes.mechanicGate);
+    expect(await landing(Fixtures.customer(), from: Routes.mechanicPhone), Routes.customer);
+    // A look-alike path is not "under" the destination.
+    expect(await landing(Fixtures.customer(), from: '/customerX'), Routes.customer);
+  });
+
   test('no signed-in account can open another role\'s screens or the guest screens', () async {
     for (final from in [Routes.mechanic, Routes.mechanicGate, Routes.login, Routes.register, Routes.welcome]) {
       expect(await landing(Fixtures.customer(), from: from), Routes.customer, reason: from);

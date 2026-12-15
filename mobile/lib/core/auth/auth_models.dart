@@ -11,6 +11,7 @@ class Profile {
     required this.lastName,
     required this.phone,
     required this.language,
+    this.photoUrl,
     this.vehicleCount,
     this.verificationStatus,
     this.rejectionReason,
@@ -23,6 +24,7 @@ class Profile {
     lastName: j['lastName'] as String? ?? '',
     phone: j['phone'] as String?,
     language: j['language'] as String? ?? 'ar',
+    photoUrl: j['photoUrl'] as String?,
     vehicleCount: j['vehicleCount'] as int?,
     verificationStatus: switch (j['verificationStatus']) {
       'verified' => VerificationStatus.verified,
@@ -39,6 +41,9 @@ class Profile {
   final String lastName;
   final String? phone;
   final String language;
+
+  /// Short-lived link that works only with this user's token (`GET /v1/files/:token`); null without a photo.
+  final String? photoUrl;
   final int? vehicleCount;
   final VerificationStatus? verificationStatus;
   final String? rejectionReason;

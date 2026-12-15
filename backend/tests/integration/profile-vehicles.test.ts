@@ -413,3 +413,87 @@ describe('F-03 vehicles (US-008, US-009)', () => {
     expect(cat.body.makes.length).toBeGreaterThan(20);
   });
 });
+
+describe('AL-07 default vehicle (owner decision 2026-12-12)', () => {
+  const list = async (token: string) => (await api().get('/v1/vehicles').set(bearer(token))).body.vehicles as { id: string; isDefault: boolean }[];
+  const defaults = (ownerId: string) => prisma.vehicle.count({ where: { ownerId, deletedAt: null, isDefault: true } });
+  const makeDefault = (token: string, id: string) => api().put(`/v1/vehicles/${id}/default`).set(bearer(token));
+
+  test('the first vehicle becomes the default; later ones do not', async () => {
+    const u = await user();
+    const first = await addVehicle(u.token);
+    expect(first.body.isDefault).toBe(true);
+    const second = await addVehicle(u.token, { make: 'Kia', model: 'Rio', year: 2018 });
+    expect(second.body.isDefault).toBe(false);
+    expect((await list(u.token)).map((v) => v.isDefault)).toEqual([true, false]);
+  });
+
+  test('C-15 make default: exactly one default afterwards', async () => {
+    const u = await user();
+    const a = await addVehicle(u.token);
+    const b = await addVehicle(u.token, { make: 'Kia', model: 'Rio', year: 2018 });
+    const r = await makeDefault(u.token, b.body.id);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ id: b.body.id, isDefault: true });
+    expect(await list(u.token)).toEqual([
+      expect.objectContaining({ id: a.body.id, isDefault: false }),
+      expect.objectContaining({ id: b.body.id, isDefault: true }),
+    ]);
+    expect((await makeDefault(u.token, b.body.id)).status).toBe(200); // already the default: no change
+    expect(await defaults(u.id)).toBe(1);
+  });
+
+  test('removing the default promotes the oldest remaining vehicle; removing another keeps it', async () => {
+    const u = await user();
+    const a = await addVehicle(u.token);
+    const b = await addVehicle(u.token, { make: 'Kia', model: 'Rio', year: 2018 });
+    const c = await addVehicle(u.token, { make: 'Fiat', model: 'Tipo', year: 2020 });
+    expect((await api().delete(`/v1/vehicles/${c.body.id}`).set(bearer(u.token))).status).toBe(204);
+    expect((await list(u.token)).find((v) => v.isDefault)?.id).toBe(a.body.id);
+    expect((await api().delete(`/v1/vehicles/${a.body.id}`).set(bearer(u.token))).status).toBe(204);
+    expect(await list(u.token)).toEqual([expect.objectContaining({ id: b.body.id, isDefault: true })]);
+    expect((await api().delete(`/v1/vehicles/${b.body.id}`).set(bearer(u.token))).status).toBe(204);
+    expect(await defaults(u.id)).toBe(0);
+    expect((await addVehicle(u.token)).body.isDefault).toBe(true); // a new first vehicle is the default again
+  });
+
+  test('the default may change while the vehicle has an open request (only new requests use it)', async () => {
+    const u = await user();
+    await addVehicle(u.token);
+    const b = await addVehicle(u.token, { make: 'Kia', model: 'Rio', year: 2018 });
+    await requestFor(u.id, b.body.id, 'ON_THE_WAY');
+    expect((await makeDefault(u.token, b.body.id)).status).toBe(200);
+  });
+
+  test('owner only: another customer, a removed vehicle, a bad id and a mechanic are refused', async () => {
+    const a = await user();
+    const b = await user();
+    const va = await addVehicle(a.token);
+    const vb = await addVehicle(b.token);
+    const vb2 = await addVehicle(b.token, { make: 'Kia', model: 'Rio', year: 2018 });
+    expect((await makeDefault(b.token, va.body.id)).status).toBe(404);
+    await api().delete(`/v1/vehicles/${vb2.body.id}`).set(bearer(b.token));
+    expect((await makeDefault(b.token, vb2.body.id)).status).toBe(404);
+    expect((await makeDefault(b.token, 'not-a-uuid')).status).toBe(404);
+    const m = await user('mechanic');
+    expect((await makeDefault(m.token, va.body.id)).status).toBe(403);
+    expect(await prisma.vehicle.findUniqueOrThrow({ where: { id: va.body.id } })).toMatchObject({ isDefault: true });
+    expect(await prisma.vehicle.findUniqueOrThrow({ where: { id: vb.body.id } })).toMatchObject({ isDefault: true });
+  });
+
+  test('concurrent adds and concurrent default changes still leave exactly one default', async () => {
+    const u = await user();
+    const added = await Promise.all(Array.from({ length: 4 }, () => addVehicle(u.token)));
+    expect(added.filter((r) => r.body.isDefault)).toHaveLength(1);
+    const results = await Promise.all(added.map((r) => makeDefault(u.token, r.body.id)));
+    expect(results.every((r) => r.status === 200)).toBe(true);
+    expect(await defaults(u.id)).toBe(1);
+  });
+
+  test('the database itself refuses a second live default (partial unique index)', async () => {
+    const u = await user();
+    await addVehicle(u.token);
+    const b = await addVehicle(u.token, { make: 'Kia', model: 'Rio', year: 2018 });
+    await expect(prisma.vehicle.update({ where: { id: b.body.id }, data: { isDefault: true } })).rejects.toMatchObject({ code: 'P2002' });
+  });
+});

@@ -208,6 +208,9 @@ model Vehicle {
   make      String           @db.VarChar(40)
   model     String           @db.VarChar(40)
   year      Int              @db.SmallInt
+  /// AL-07: one live default per owner, enforced by the partial unique index
+  /// "vehicles_one_default_per_owner" in migration 20261215120000_default_vehicle (not expressible here).
+  isDefault Boolean          @default(false)
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
   deletedAt DateTime?
