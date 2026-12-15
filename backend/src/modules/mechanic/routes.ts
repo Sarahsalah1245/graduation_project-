@@ -63,7 +63,7 @@ async function profileOf(userId: string) {
     include: {
       expertise: { include: { serviceType: true } },
       documents: { orderBy: { uploadedAt: 'asc' } },
-      user: { select: { consents: { where: { purpose: 'SELFIE_BIOMETRIC' }, select: { id: true }, take: 1 } } },
+      user: { select: { consents: { where: { purpose: 'SELFIE_BIOMETRIC', noticeVersion: business.verification.selfieNoticeVersion }, select: { id: true }, take: 1 } } },
     },
   });
   if (!p) throw new AppError('NOT_FOUND');
@@ -113,6 +113,8 @@ export function mechanicRouter(docs: DocumentClient | null): Router {
       if (p.verificationStatus === 'VERIFIED' || (p.verificationStatus === 'PENDING' && p.submittedAt)) throw new AppError('CONFLICT');
       if (p.documents.length >= business.verification.maxFiles * (1 + business.verification.maxResubmissions)) throw new AppError('CONFLICT');
       if (p.verificationStatus === 'REJECTED' && p.resubmissionLocked) throw new AppError('RESUBMISSION_LOCKED');
+      // Separate consent to the current notice before any selfie is stored (INC-22, RC-15; IMP-40, owner 2026-12-15).
+      if (q.docType === 'SELFIE' && p.user.consents.length === 0) throw new AppError('SELFIE_CONSENT_REQUIRED');
       const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       if (body.length > business.verification.maxFileBytes) throw new AppError('FILE_TOO_LARGE');
       const stored = await docs.upload({ mechanicId: req.user!.id, docType: q.docType, fileName: q.fileName, body, actor: { id: req.user!.id, role: 'mechanic', ip: req.ip } });

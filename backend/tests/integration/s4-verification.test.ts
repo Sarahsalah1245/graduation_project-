@@ -40,6 +40,8 @@ async function upload(token: string, docType: string) {
   const body = isPdf ? pdf(`Workshop letter ${size}`) : await jpeg(size + 400, size);
   return api().post(`/v1/mechanic/documents?docType=${docType}`).set(bearer(token)).set('Content-Type', isPdf ? 'application/pdf' : 'image/jpeg').send(body);
 }
+const consent = (token: string) =>
+  api().post('/v1/mechanic/consents/selfie').set(bearer(token)).send({ noticeVersion: business.verification.selfieNoticeVersion });
 const submit = (token: string) => api().post('/v1/mechanic/verification/submit').set(bearer(token)).send({});
 const status = (token: string) => api().get('/v1/mechanic/status').set(bearer(token));
 const adminGet = (path: string) => api().get(path).set('Cookie', admin.cookie);
@@ -57,6 +59,7 @@ const FULL_CHECKLIST = {
 
 async function submitted(types: string[] = ['ID_FRONT', 'ID_BACK', 'SELFIE']) {
   const m = await mechanic();
+  expect((await consent(m.token)).status).toBe(201);
   for (const t of types) expect((await upload(m.token, t)).status).toBe(201);
   expect((await submit(m.token)).status).toBe(200);
   return m;
@@ -65,6 +68,7 @@ async function submitted(types: string[] = ['ID_FRONT', 'ID_BACK', 'SELFIE']) {
 describe('RC-04 required documents: ID front and back, or a driving licence, plus the live selfie', () => {
   test('a driving licence with the selfie is enough; ID front alone is not', async () => {
     const a = await mechanic();
+    await consent(a.token);
     await upload(a.token, 'ID_FRONT');
     await upload(a.token, 'SELFIE');
     let s = await status(a.token);
@@ -75,6 +79,7 @@ describe('RC-04 required documents: ID front and back, or a driving licence, plu
     expect(refused.body.error.code).toBe('DOCUMENTS_INCOMPLETE');
 
     const b = await mechanic();
+    await consent(b.token);
     await upload(b.token, 'DRIVING_LICENCE');
     await upload(b.token, 'SELFIE');
     s = await status(b.token);
@@ -92,6 +97,23 @@ describe('RC-04 required documents: ID front and back, or a driving licence, plu
 });
 
 describe('Separate selfie consent (INC-22, RC-15)', () => {
+  test('a selfie without consent to the current notice is refused and nothing is stored; other documents are not affected', async () => {
+    const m = await mechanic();
+    const refused = await upload(m.token, 'SELFIE');
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe('SELFIE_CONSENT_REQUIRED');
+    expect((await upload(m.token, 'ID_FRONT')).status).toBe(201);
+
+    // Consent to an older notice does not count.
+    await prisma.consent.create({ data: { userId: m.id, purpose: 'SELFIE_BIOMETRIC', noticeVersion: 'older-notice', language: 'ar' } });
+    expect((await status(m.token)).body.selfieConsent).toBe(false);
+    expect((await upload(m.token, 'SELFIE')).body.error.code).toBe('SELFIE_CONSENT_REQUIRED');
+    expect(await prisma.mechanicDocument.count({ where: { mechanicId: m.id, docType: 'SELFIE' } })).toBe(0);
+
+    await consent(m.token);
+    expect((await upload(m.token, 'SELFIE')).status).toBe(201);
+  });
+
   test('recorded once per notice version; only the current version is accepted', async () => {
     const m = await mechanic();
     expect((await status(m.token)).body.selfieConsent).toBe(false);

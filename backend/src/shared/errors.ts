@@ -72,6 +72,10 @@ export const messages = {
     en: 'Upload new copies of the documents the admin marked before submitting again.',
     ar: 'ارفع نسخًا جديدة من المستندات التي حددها المشرف قبل الإرسال مرة أخرى.',
   },
+  SELFIE_CONSENT_REQUIRED: {
+    en: 'Agree to the selfie notice before uploading your selfie.',
+    ar: 'وافق على إشعار الصورة الشخصية قبل رفعها.',
+  },
   RESUBMISSION_LOCKED: {
     en: 'Resubmission is on hold until the Fenak team reviews your case.',
     ar: 'إعادة الإرسال متوقفة حتى يراجع فريق فنّك حالتك.',
@@ -126,6 +130,7 @@ const STATUS: Record<ErrorCode, number> = {
   NOT_VERIFIED: 403,
   DOCUMENTS_INCOMPLETE: 409,
   REUPLOAD_REQUIRED: 409,
+  SELFIE_CONSENT_REQUIRED: 409,
   RESUBMISSION_LOCKED: 409,
   OFFER_TAKEN: 409,
   OFFER_EXPIRED: 410,

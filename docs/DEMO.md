@@ -86,6 +86,8 @@ and rate limits (SD-06); Apple refused.
 Use synthetic photos only (any JPEG of a test card or a generated image; never a real ID).
 
 ```sh
+# main only (the tag milestone-6-demo has no such step): the separate selfie consent; without it → 409 SELFIE_CONSENT_REQUIRED
+curl -s $B/v1/mechanic/consents/selfie -H "authorization: Bearer $MT" -H 'content-type: application/json' -d '{"noticeVersion":"2026-12-selfie-v1"}'
 for t in ID_FRONT ID_BACK DRIVING_LICENCE SELFIE; do
   curl -s "$B/v1/mechanic/documents?docType=$t&fileName=$t.jpg" -H "authorization: Bearer $MT" --data-binary @synthetic-$t.jpg; echo
 done
