@@ -157,6 +157,8 @@ async function main(): Promise<void> {
   // ------------------------------------------------------------ 2. documents → admin decision
   console.log('2. mechanic documents and admin verification');
   const docs: Record<string, Reply> = {};
+  // The server refuses a selfie without the separate consent (owner decision 2026-12-15, IMP-40).
+  await call('POST', '/v1/mechanic/consents/selfie', { token: mech.token, body: { noticeVersion: '2026-12-selfie-v1' } });
   for (const [docType, w, h] of [['ID_FRONT', 1600, 1000], ['ID_BACK', 900, 640], ['DRIVING_LICENCE', 1400, 900], ['SELFIE', 1080, 1080]] as const) {
     docs[docType] = await call('POST', `/v1/mechanic/documents?docType=${docType}&fileName=${docType.toLowerCase()}.jpg`, { token: mech.token, raw: await testImage(w, h) });
   }
@@ -305,6 +307,8 @@ async function main(): Promise<void> {
   // ------------------------------------------------------------ 7. RC-04 rejection, resubmission and lock (S4)
   console.log('7. RC-04 rejection, resubmission and lock');
   const mech2 = await signUp('mechanic', 'Samir');
+  const noConsent = await call('POST', '/v1/mechanic/documents?docType=SELFIE', { token: mech2.token, raw: await testImage(1100, 1100) });
+  check(noConsent.status === 409 && noConsent.body.error?.code === 'SELFIE_CONSENT_REQUIRED', 'a selfie without the separate consent is refused');
   const consent = await call('POST', '/v1/mechanic/consents/selfie', { token: mech2.token, body: { noticeVersion: '2026-12-selfie-v1' } });
   check(consent.status === 201, 'the mechanic gives the separate selfie consent');
   const up2 = async (docType: string, w: number, h: number) =>

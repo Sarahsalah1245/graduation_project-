@@ -106,6 +106,7 @@ void main() {
           return (503, FakeBackend.error('UPLOAD_UNAVAILABLE', 'Uploads are unavailable right now.'));
         }
         if (m.locked) return (409, FakeBackend.error('RESUBMISSION_LOCKED'));
+        if (t == 'SELFIE' && !m.consent) return (409, FakeBackend.error('SELFIE_CONSENT_REQUIRED'));
         m.docs[t] = m.now();
         return (
           201,

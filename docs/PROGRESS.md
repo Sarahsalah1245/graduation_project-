@@ -30,7 +30,7 @@ Last updated: 2026-12-12 (team decisions, local Docker stack, Proof-of-Concept f
 | 19 | IMP-37 (Flutter libraries) and IMP-39 (React web stack) accepted by the owner 2026-12-13; IMP-38 Withdrawn | S2 | Owner | Done |
 | 20 | `gh auth login` (pull requests); Android phone (Galaxy A17) visible to `adb` – done 2026-12-12 | Quality gate | Owner | Done |
 | 21 | Look approval of the design system (style guide, G-01, G-05, C-01 in Arabic and English; `mobile/docs/screenshots/design-approval/`), green launcher icon and splash | Before S2 | Owner | Done (2026-12-12, PR #2) |
-| 22 | Server refusal of a selfie upload without the separate selfie consent (RC-04). The app already asks first; turning it on in the server changes the existing upload endpoint and smoke section 2, so it needs the owner's go-ahead (IMP-40) | S4 / S9 | Owner | Open |
+| 22 | Server refusal of a selfie upload without the separate selfie consent (RC-04, IMP-40) | S4 | Owner | Done (owner decision 2026-12-15) |
 | 23 | Optional experience proof (RC-04) is **PDF only** (IMP-25), so the app needs a file picker (e.g. `file_picker`), a library not in IMP-37. Until approved, M-02 offers ID / licence / selfie only; the API and A-04 already handle the PDF | S4 | Owner | Open |
 
 ## Sprint board – work in execution order (re-ordered 2026-12-12)
@@ -87,7 +87,7 @@ Test evidence for phase 1 (2026-12-12): `npm test` API 143/143, document service
 | # | Sprint | What remains |
 |---|---|---|
 | 16 | S2 / S3 app screens | Flutter shell G-01 – G-06 (RTL, secure storage, FCM), C-15 – C-17, M-10; React admin A-01 |
-| 17 | S4 completion | **Done 2026-12-15** (`phase-03-s4-verification`): M-01, M-02, A-02 – A-04, RC-04 resubmission / lock / history, US-043. Open: items 22, 23; push on a decision with FCM (S7) |
+| 17 | S4 completion | **Done 2026-12-15** (`phase-03-s4-verification`): M-01, M-02, A-02 – A-04, RC-04 resubmission / lock / history, US-043. Open: item 23; push on a decision with FCM (S7) |
 | 18 | **S4A** AI verification integration | Evaluation on a registered dataset, OCR and perceptual hash, findings on A-04 (advisory) |
 | 19 | S5 / S6 completion | Expertise and availability, scheduled requests, request photos, maps (F-22), booking screens |
 | 20 | **S7** completion | Status lifecycle after Accepted, FCM push, location rules, service record |
@@ -373,3 +373,8 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 - **Tests:** API 163 / 163 (13 new), document service 38 / 38, AI worker 5 / 5; smoke **63 / 63** (section 7 new, sections 1 – 6 unchanged); Flutter 79 + goldens, analyze clean, live check 8 / 8 (1 new); web Vitest 8 + 14 (9 new), Playwright 3 / 3 (1 new), typecheck and build pass.
 - **Open:** items 22 (server enforcement of the selfie consent) and 23 (PDF experience proof in the app needs a file-picker library).
 
+## Change record of 2026-12-15 (selfie consent enforced by the server)
+
+- **Owner decision:** the server refuses a selfie upload without the separate selfie consent (item 22). `POST /v1/mechanic/documents?docType=SELFIE` answers 409 `SELFIE_CONSENT_REQUIRED` and stores nothing until the mechanic has agreed to the **current** notice version; consent to an older notice does not count, and `selfieConsent` in the status follows the same rule, so the app asks again. Other document types are unchanged. No migration.
+- The app already asks before opening the camera, so it needed no change; its fake test server now applies the same rule.
+- Tests: 1 new API test; the S4 test helpers give consent first. Smoke section 2 gives consent before its four uploads (the approved change to an existing section; its checks are unchanged), and section 7 checks the refusal.
