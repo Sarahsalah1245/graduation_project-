@@ -243,6 +243,23 @@ void main() {
     expect(find.text('Incorrect login details.'), findsOneWidget);
     expect(find.byKey(const Key('phone-change-password')), findsOneWidget); // back on the first step
     expect(find.byType(PhoneChangeScreen), findsOneWidget);
+    // The fields still show what will be sent (found on the phone: they came back empty while the old
+    // number and password were kept and would have been used).
+    String shown(String key) => tester
+        .widget<EditableText>(find.descendant(of: find.byKey(Key(key)), matching: find.byType(EditableText)))
+        .controller
+        .text;
+    expect(shown('phone-change-number'), '01112223334');
+    expect(shown('phone-change-password'), 'wrong one');
+
+    await enter(tester, 'phone-change-password', 'right one');
+    await tapKey(tester, 'phone-change-next');
+    await enter(tester, 'otp-code', '123456');
+    await tapKey(tester, 'phone-change-next');
+    expect(backend.callsTo('POST /v1/me/phone').last.body, {
+      'currentPassword': 'right one',
+      'otpToken': 'dev-otp:01112223334',
+    });
   });
 
   testWidgets('M-10: a verified mechanic can change the phone but has no "My cars"', (tester) async {
