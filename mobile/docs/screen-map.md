@@ -41,9 +41,9 @@ Status: **Not Started** · **In Progress** · **Implemented** · **Tested** (wid
 | C-12 Emergency | "C-12 — الطوارئ / Decision-gated" `16:72`: built to INC-09 **without** the block notice (AL-06) | M6 F-10, INC-09 | S8 | Not Started |
 | C-13 Parts catalogue | "C-13 — كتالوج قطع الغيار" `16:146` | M8, M12 | S11 | Not Started |
 | C-14 Part details and vendor offers | "C-14 — تفاصيل القطعة وعروض الموردين" `16:165` | M8, M12 | S11 / S11A | Not Started |
-| C-15 Vehicles and service history | no Figma frame | M2 F-03 | S3 (history S10) | Not Started |
-| C-16 Add / edit vehicle | no Figma frame | M2 F-03 | S3 | Not Started |
-| C-17 Profile and settings | no Figma frame | M1 F-02 | S2 | Tested (photo, phone change later) |
+| C-15 Vehicles and service history | no Figma frame | M2 F-03, AL-07 | S3 (history S10) | Tested (list, default car, edit, remove, limit 5; history S10) |
+| C-16 Add / edit vehicle | no Figma frame | M2 F-03, INC-09 | S3 | Tested (also the gate after registration) |
+| C-17 Profile and settings | no Figma frame | M1 F-02 | S2 · S3 | Tested (S3: photo, phone change, My cars) |
 | C-18 Reports | no Figma frame | F-16 | S10 | Not Started |
 | C-19 Wallet and receipts | no Figma frame | Revision 5 (payments) | S11B – **Blocked** (Paymob sandbox keys) | Not Started |
 | M-01 Verification status | "M-01 — حالة التحقق" `16:184` | M3 F-04 | S4 | Not Started |
@@ -55,7 +55,7 @@ Status: **Not Started** · **In Progress** · **Implemented** · **Tested** (wid
 | M-07 Parts for job | no Figma frame | M8, M12 | S11 | Not Started |
 | M-08 Expertise, availability, location | "M-08 — التخصص والتوفر" `16:218` | M3 F-06, INC-09 opt-in | S5 | Not Started |
 | M-09 Reviews and history | "M-09 — التقييمات وسجل الخدمة" `16:238` | F-15, F-17 | S10 | Not Started |
-| M-10 Profile and settings | no Figma frame | M1 F-02 | S2 | Tested (photo, phone change later) |
+| M-10 Profile and settings | no Figma frame | M1 F-02 | S2 · S3 | Tested (S3: photo, phone change) |
 | M-11 Earnings and wallet | no Figma frame | Revision 5 (payments) | S11B – **Blocked** (keys) | Not Started |
 
 ## Figma differences to report to the designer

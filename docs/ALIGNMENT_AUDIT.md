@@ -164,7 +164,7 @@ No screen has any code yet. Every row's existing implementation is **none**, its
 | Sprint | Screens | Endpoints / events | Backend status | Frontend | Tests today |
 |---|---|---|---|---|---|
 | S2 | G-01 – G-06, C-17, M-10, A-01, A-02 | `/v1/auth/*` ✓, `/v1/me` ✓, `/v1/admin/auth/*` ✓, `/v1/admin/dashboard` ✓ | Tested | Missing | API Jest (auth 37, register-decisions 23, profile-vehicles 27, …) |
-| S3 | C-15, C-16 | `/v1/vehicles` ✓; default vehicle ✗ (AL-07) | Tested (default ✗) | Missing | profile-vehicles |
+| S3 | C-15, C-16 | `/v1/vehicles` ✓; default vehicle ✓ (AL-07, 2026-12-15) | Tested | Tested (2026-12-15) | profile-vehicles |
 | S4 + S4A | M-01, M-02, A-03, A-04, A-05 (list) | `/v1/mechanic/status`, `documents`, `verification/submit` ✓; `/v1/admin/verifications*`, `documents/:docId` ✓; `verification:decided`, `document:reupload_required` ✓; user list / search ✗ | Tested (user list ✗) | Missing | document-service 38, API document-service 4 |
 | S5 + S6 | M-08, M-03, C-02 – C-07, M-04 | `PATCH /v1/mechanic/work` ✓, `/v1/service-types` ✓, `POST /v1/requests` ✓, `matches` ✓, `select` ✓, `/v1/jobs/offers*` ✓, `offer:*` ✓; mechanic profile for C-06 ✗ | smoke-verified (C-06 ✗) | Missing | matching 23 + smoke |
 | S7 | C-08, M-05, M-03 lists, C-09, M-06 | status transitions ✗, cancel ✗, `request:status` ✗, `GET /v1/requests` / `GET /v1/jobs` ✗, chat ✗, `POST /v1/auth/device-tokens` ✓ | Missing (device tokens ✓) | Missing | – |

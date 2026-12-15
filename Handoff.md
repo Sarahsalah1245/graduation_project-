@@ -294,7 +294,7 @@ App screens for S2 – S3 → S4 completion → S4A → S5/S6 completion → S7 
 | Health | `GET /health`, `GET /ready` | none |
 | Auth | `POST /v1/auth/register`, `/login`, `/social`, `/phone/verify`, `/password/reset`, `/refresh`, `/logout`, `/device-tokens` | none or mobile token; rate-limited |
 | Profile | `GET/PATCH /v1/me`, `POST /v1/me/phone`, `PUT/DELETE /v1/me/photo`, `GET /v1/me/privacy` | mobile token |
-| Vehicles | `GET /v1/vehicles/catalogue`, `GET/POST /v1/vehicles`, `PATCH/DELETE /v1/vehicles/:id` | mobile token; customer |
+| Vehicles | `GET /v1/vehicles/catalogue`, `GET/POST /v1/vehicles`, `PATCH/DELETE /v1/vehicles/:id`, `PUT /v1/vehicles/:id/default` (AL-07; every vehicle carries `isDefault`, exactly one per customer) | mobile token; customer |
 | Files | `GET /v1/files/:token` | bound user |
 | Mechanic | `GET /v1/mechanic/status`, `POST /v1/mechanic/documents?docType=`, `POST /v1/mechanic/verification/submit`, `PATCH /v1/mechanic/work` | mechanic |
 | Service types | `GET /v1/service-types` | mobile token |
