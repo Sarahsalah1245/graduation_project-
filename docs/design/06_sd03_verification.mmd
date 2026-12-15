@@ -1,0 +1,29 @@
+sequenceDiagram
+  autonumber
+  actor Me as Mechanic
+  participant API as API (C-05)
+  participant D as Documents (C-08)
+  participant AV as ClamAV
+  participant AI as AI worker
+  participant K as OpenBao
+  actor A as Admin (C-02)
+  Me->>API: POST /v1/mechanic/documents
+  API->>D: forward (mTLS)
+  D->>AV: scan
+  AV-->>D: clean
+  Note over D: SHA-256 record
+  D->>AI: blur, glare, exposure
+  AI-->>D: findings (advisory)
+  D->>K: data key
+  Note over D: AES-256-GCM → storage zone
+  D-->>API: stored + findings
+  API-->>Me: 201 (retake hint)
+  Me->>API: POST /verification/submit
+  A->>API: GET /v1/admin/verifications
+  A->>API: GET /v1/admin/documents/:id
+  API->>D: fetch (mTLS)
+  Note over D: hash check, decrypt
+  D-->>A: document + findings
+  A->>API: approve / reject + reason
+  Note over API: AuditLog, status change
+  API-->>Me: real-time notice

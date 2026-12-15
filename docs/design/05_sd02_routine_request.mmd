@@ -1,0 +1,32 @@
+sequenceDiagram
+  autonumber
+  actor C as Customer
+  participant API as API (C-05)
+  participant M as Matching
+  participant DB as PostgreSQL
+  participant Q as BullMQ
+  participant RT as Socket.IO
+  actor Me as Mechanic
+  C->>API: POST /v1/requests
+  API->>DB: ServiceRequest (Submitted)
+  C->>API: GET /v1/requests/:id/matches
+  API->>M: rank(request, candidates)
+  Note over M: 0.3 distance, 0.4 expertise,<br/>0.3 rating · 5 → 10 → 20 km
+  M-->>API: ranked mechanics
+  API-->>C: cards with reasons
+  C->>API: POST /:id/select
+  API->>DB: RequestOffer (3 min)
+  API->>Q: time-out job
+  API->>RT: offer.new
+  RT-->>Me: new offer
+  alt accepted in time
+    Me->>API: POST /offers/:id/accept
+    API->>DB: atomic accept
+    API->>RT: request.accepted
+    RT-->>C: accepted
+  else no answer
+    Q->>API: time-out
+    API->>DB: offer Expired
+    API->>RT: offer.expired
+    RT-->>C: choose another
+  end

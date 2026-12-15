@@ -1,0 +1,24 @@
+flowchart LR
+  MEC(["👤 Mechanic"])
+  ADM(["👤 Admin"])
+  VEN(["👤 Vendor"])
+  SEC(["👤 Security team"])
+  subgraph SYS["Fenak platform"]
+    direction TB
+    UC03(["UC-03 Mechanic onboarding,<br/>secure document upload"])
+    UC04(["UC-04 Verification review<br/>with AI assistant"])
+    UC13(["UC-13 Admin user management"])
+    UC17(["UC-17 Vendor registration,<br/>verification, listing"])
+    UC18(["UC-18 Vendor handles<br/>an order request"])
+    UC15(["UC-15 Roadside help<br/>available under DoS"])
+    UC16(["UC-16 Detect and block attacks"])
+  end
+  AIW(["⚙ AI assistant"])
+  CUS(["👤 Customer"])
+  MEC --- UC03
+  ADM --- UC04 & UC13 & UC17
+  VEN --- UC17 & UC18
+  SEC --- UC15 & UC16
+  UC03 -. "«include»" .-> UC04
+  UC04 --- AIW
+  UC18 --- CUS

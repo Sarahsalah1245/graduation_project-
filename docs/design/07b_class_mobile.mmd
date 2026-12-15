@@ -1,0 +1,49 @@
+classDiagram
+  direction TB
+  class ApiClient {
+    -dio: Dio
+    +get(path) Map
+    +post(path, body) Map
+    +putBytes(path, bytes, type)
+    -refreshOnce() bool
+  }
+  class SessionController {
+    +status: SessionStatus
+    +profile: Profile
+    +destination: Destination
+    +acceptAuthResponse(res)
+    +reloadProfile()
+    +logout()
+  }
+  class AuthApi {
+    +login(phone, password)
+    +register(data, otpToken)
+    +me() Profile
+    +changePhone(password, otpToken)
+  }
+  class VehicleApi {
+    +list() VehicleList
+    +add(make, model, year) Vehicle
+    +makeDefault(id) Vehicle
+    +remove(id)
+  }
+  class VehicleFormViewModel {
+    +make: String
+    +model: String
+    +year: int
+    +setMake(make)
+    +submit() VehicleFormResult
+  }
+  class Vehicle {
+    +id: String
+    +make: String
+    +model: String
+    +year: int
+    +isDefault: bool
+  }
+  AuthApi --> ApiClient
+  VehicleApi --> ApiClient
+  SessionController --> AuthApi
+  VehicleFormViewModel --> VehicleApi
+  VehicleFormViewModel ..> SessionController : reloads
+  VehicleApi ..> Vehicle : returns 0..*
