@@ -12,6 +12,7 @@ import 'package:fenak_app/core/auth/identity_services.dart';
 import 'package:fenak_app/core/device/device_identity.dart';
 import 'package:fenak_app/core/locale/locale_controller.dart';
 import 'package:fenak_app/core/storage/key_value_store.dart';
+import 'package:fenak_app/core/verification/verification_models.dart' as v;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Opt-in check of the app's real API calls against the local stack (`npm run up`, OTP_PROVIDER=dev,
@@ -213,4 +214,37 @@ void main() {
     await expectLater(s.auth.login(oldPhone, 'live check password 1'), throwsA(isA<ApiException>()));
     expect((await s.auth.login(newPhone, 'live check password 1'))['accessToken'], isA<String>());
   });
+
+  test(
+    'S4 M-01 / M-02: the real status parses as "not sent"; selfie consent once; submit refused with the missing set',
+    () async {
+      final s = services();
+      final p = phone();
+      final reg = await s.auth.register(
+        RegistrationData(
+          role: UserRole.mechanic,
+          firstName: 'Live',
+          lastName: 'Documents',
+          phone: p,
+          password: 'live check password 1',
+          language: 'en',
+          noticeVersion: '2026-12-v1',
+        ),
+        await s.otp.verifyCode(p, DevOtpService.code),
+      );
+      await s.session.acceptAuthResponse(reg);
+      final before = await s.verification.status();
+      expect(before.notSubmitted, isTrue);
+      expect(before.selfieConsent, isFalse);
+      expect(before.identityOption, isNull);
+      expect(before.missing, containsAll([v.DocType.idFront, v.DocType.idBack, v.DocType.selfie]));
+      await s.verification.acceptSelfieConsent();
+      await s.verification.acceptSelfieConsent(); // idempotent
+      expect((await s.verification.status()).selfieConsent, isTrue);
+      await expectLater(
+        s.verification.submit(),
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'DOCUMENTS_INCOMPLETE')),
+      );
+    },
+  );
 }

@@ -225,5 +225,72 @@
   "newPhoneLabel": "رقم الموبايل الجديد",
   "currentPasswordLabel": "كلمة المرور الحالية",
   "phoneSame": "ده رقمك الحالي فعلاً.",
-  "phoneChanged": "رقم الموبايل اتغير. استخدمه من دلوقتي في تسجيل الدخول."
+  "phoneChanged": "رقم الموبايل اتغير. استخدمه من دلوقتي في تسجيل الدخول.",
+  "verifyStartTitle": "وثّق حسابك",
+  "verifyStartBody": "ارفع بطاقة الرقم القومي (الوجه والظهر) أو رخصة القيادة، والتقط صورة سيلفي مباشرة. ستبدأ في استقبال الطلبات بعد مراجعة المشرف لها.",
+  "verifyUploadAction": "رفع المستندات",
+  "verifyReviewBody": "المستندات قيد المراجعة. يراجعها أحد المشرفين، وستبدأ في استقبال الطلبات بعد الموافقة عليها.",
+  "verifyCheckAgain": "تحقق مرة أخرى",
+  "verifyReuploadList": "ارفع من جديد: {docs}",
+  "@verifyReuploadList": {
+    "placeholders": {
+      "docs": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyAttemptsLeft": "{count, plural, =1{يمكنك إرسال مستنداتك مرة واحدة أخرى.} =2{يمكنك إرسال مستنداتك مرتين أخريين.} few{يمكنك إرسال مستنداتك {count} مرات أخرى.} other{يمكنك إرسال مستنداتك {count} مرة أخرى.}}",
+  "@verifyAttemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyNoAttemptsLeft": "استخدمت كل محاولات إعادة الإرسال الثلاث. تواصل مع فريق فنّك للمساعدة.",
+  "verifyLocked": "إعادة الإرسال متوقفة حتى يراجع فريق فنّك حالتك. سنتواصل معك.",
+  "verifyResubmitAction": "صحّح وأرسل مرة أخرى",
+  "rejectUnreadable": "صورة غير واضحة أو غير مقروءة",
+  "rejectExpired": "أحد المستندات منتهي الصلاحية",
+  "rejectNameMismatch": "الاسم لا يطابق ملفك الشخصي",
+  "rejectFaceMismatch": "صورة السيلفي لا تطابق صورة البطاقة",
+  "rejectTampering": "يبدو أن أحد المستندات معدّل",
+  "rejectDuplicate": "هذا المستند مستخدم في حساب آخر",
+  "rejectMissing": "أحد المستندات ناقص",
+  "rejectOther": "سبب آخر",
+  "docIdFront": "بطاقة الرقم القومي – الوجه",
+  "docIdBack": "بطاقة الرقم القومي – الظهر",
+  "docLicence": "رخصة القيادة",
+  "docSelfie": "صورة سيلفي مباشرة",
+  "docExperience": "إثبات الخبرة",
+  "docsTitle": "مستنداتك",
+  "docsIntro": "التقط صورًا واضحة في إضاءة جيدة، مع ظهور المستند كاملًا. لا يراها إلا مشرفو فنّك.",
+  "docsIdentityLabel": "أثبت هويتك بـ",
+  "docsIdCard": "بطاقة الرقم القومي",
+  "docsLicence": "رخصة القيادة",
+  "docsOptional": "اختياري",
+  "docsExperienceHint": "شهادة مهنية أو خطاب من الورشة.",
+  "docStateMissing": "لم يُرفع بعد",
+  "docStateUploaded": "تم الرفع",
+  "docStateReupload": "طلب المشرف صورة جديدة",
+  "docStateUploading": "جارٍ الرفع… {percent}%",
+  "@docStateUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "docStateFailed": "فشل الرفع. لم يُرسل شيء للمراجعة.",
+  "docTakePhoto": "التقط صورة",
+  "docRetakePhoto": "التقط مرة أخرى",
+  "docChooseGallery": "اختر من المعرض",
+  "docWarningRetake": "تم القبول. صورة أوضح ستجعل المراجعة أسرع.",
+  "docsSubmit": "إرسال للمراجعة",
+  "docsSubmitConfirmTitle": "إرسال مستنداتك؟",
+  "docsSubmitConfirmBody": "سيراجعها أحد المشرفين. لا يمكنك تغييرها أثناء المراجعة.",
+  "docsSent": "تم إرسال المستندات للمراجعة.",
+  "selfieConsentTitle": "الموافقة على صورة السيلفي",
+  "selfieConsentBody": "يستخدم فنّك صورة السيلفي فقط للتأكد من أنك صاحب البطاقة. يراجعها أحد المشرفين، وتُحفظ مشفّرة وتُحذف بعد 30 يومًا من القرار.",
+  "selfieConsentAgree": "أوافق"
 }

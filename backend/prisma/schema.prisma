@@ -56,6 +56,18 @@ enum DocumentType {
   EXPERIENCE_PROOF
 }
 
+/// RC-04 fixed rejection reasons (OTHER needs a note).
+enum RejectionCode {
+  UNREADABLE_BLURRY
+  EXPIRED
+  NAME_MISMATCH
+  FACE_MISMATCH
+  SUSPECTED_TAMPERING
+  DUPLICATE_DOCUMENT
+  MISSING_DOCUMENT
+  OTHER
+}
+
 enum RequestType {
   ROUTINE
   EMERGENCY
@@ -223,30 +235,54 @@ model Vehicle {
 
 /// 5. MechanicProfile – verification, expertise, availability, location, reputation.
 model MechanicProfile {
-  userId             String              @id @db.Uuid
-  verificationStatus VerificationStatus  @default(PENDING)
-  rejectionReason    String?             @db.VarChar(300)
-  resubmissionCount  Int                 @default(0)
+  userId             String               @id @db.Uuid
+  verificationStatus VerificationStatus   @default(PENDING)
+  rejectionReason    String?              @db.VarChar(300)
+  rejectionCode      RejectionCode? // RC-04; null for a free-text rejection
+  failedDocTypes     DocumentType[]       @default([]) // RC-04: re-upload only what failed
+  resubmissionLocked Boolean              @default(false) // RC-04: tampering / duplicate until an admin unlocks
+  resubmissionCount  Int                  @default(0)
   submittedAt        DateTime?
   decidedAt          DateTime?
-  carMakes           String[]            @default([])
-  roadsideOptIn      Boolean             @default(false)
-  isAvailable        Boolean             @default(false)
-  currentLat         Decimal?            @db.Decimal(9, 6)
-  currentLng         Decimal?            @db.Decimal(9, 6)
+  carMakes           String[]             @default([])
+  roadsideOptIn      Boolean              @default(false)
+  isAvailable        Boolean              @default(false)
+  currentLat         Decimal?             @db.Decimal(9, 6)
+  currentLng         Decimal?             @db.Decimal(9, 6)
   locationUpdatedAt  DateTime?
-  ratingsCount       Int                 @default(0)
-  avgRating          Decimal?            @db.Decimal(3, 2) // null = unrated (shown as 5.0, never averaged)
-  completedCount     Int                 @default(0)
+  ratingsCount       Int                  @default(0)
+  avgRating          Decimal?             @db.Decimal(3, 2) // null = unrated (shown as 5.0, never averaged)
+  completedCount     Int                  @default(0)
   lastAssignedAt     DateTime?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
-  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   expertise          MechanicExpertise[]
   documents          MechanicDocument[]
+  reviews            VerificationReview[]
 
   @@index([verificationStatus, isAvailable])
   @@map("mechanic_profiles")
+}
+
+/// Verification history (GAP-10, RC-04): one row per admin decision, append-only (never updated).
+model VerificationReview {
+  id             String             @id @default(uuid()) @db.Uuid
+  mechanicId     String             @db.Uuid
+  adminId        String             @db.Uuid
+  decision       VerificationStatus // VERIFIED or REJECTED
+  rejectionCode  RejectionCode?
+  note           String?            @db.VarChar(300)
+  failedDocTypes DocumentType[]     @default([])
+  checklist      Json?
+  documentIds    String[]           @default([]) // documents shown at decision time
+  locked         Boolean            @default(false)
+  submittedAt    DateTime?
+  decidedAt      DateTime           @default(now())
+  mechanic       MechanicProfile    @relation(fields: [mechanicId], references: [userId], onDelete: Cascade)
+
+  @@index([mechanicId, decidedAt])
+  @@map("verification_reviews")
 }
 
 /// Link table: mechanic expertise (service types).

@@ -7,7 +7,7 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO fenak_app;
 REVOKE TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA public FROM fenak_app;
 
 -- Append-only records: insert and read only (SEC-20, FR-TRK-01). The triggers also refuse changes.
-REVOKE UPDATE, DELETE ON audit_logs, status_history FROM fenak_app;
+REVOKE UPDATE, DELETE ON audit_logs, status_history, verification_reviews FROM fenak_app;
 
 -- Prisma's own bookkeeping is not the application's business.
 REVOKE ALL ON _prisma_migrations FROM fenak_app;

@@ -717,4 +717,158 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneChanged => 'Phone number changed. Use it from now on to log in.';
+
+  @override
+  String get verifyStartTitle => 'Verify your account';
+
+  @override
+  String get verifyStartBody =>
+      'Upload your national ID (front and back) or your driving licence, and take a live selfie. You start getting jobs once an admin has reviewed them.';
+
+  @override
+  String get verifyUploadAction => 'Upload documents';
+
+  @override
+  String get verifyReviewBody =>
+      'Documents under review. An admin is checking them; you start getting jobs once they are approved.';
+
+  @override
+  String get verifyCheckAgain => 'Check again';
+
+  @override
+  String verifyReuploadList(String docs) {
+    return 'Upload again: $docs';
+  }
+
+  @override
+  String verifyAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You can send your documents $count more times.',
+      one: 'You can send your documents 1 more time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get verifyNoAttemptsLeft => 'You have used all 3 resubmissions. Contact the Fenak team for help.';
+
+  @override
+  String get verifyLocked => 'Resubmission is on hold until the Fenak team reviews your case. We will contact you.';
+
+  @override
+  String get verifyResubmitAction => 'Fix and send again';
+
+  @override
+  String get rejectUnreadable => 'A photo is unreadable or blurry';
+
+  @override
+  String get rejectExpired => 'A document has expired';
+
+  @override
+  String get rejectNameMismatch => 'The name does not match your profile';
+
+  @override
+  String get rejectFaceMismatch => 'The selfie does not match the ID photo';
+
+  @override
+  String get rejectTampering => 'A document looks altered';
+
+  @override
+  String get rejectDuplicate => 'This document is used on another account';
+
+  @override
+  String get rejectMissing => 'A document is missing';
+
+  @override
+  String get rejectOther => 'Other reason';
+
+  @override
+  String get docIdFront => 'National ID – front';
+
+  @override
+  String get docIdBack => 'National ID – back';
+
+  @override
+  String get docLicence => 'Driving licence';
+
+  @override
+  String get docSelfie => 'Live selfie';
+
+  @override
+  String get docExperience => 'Proof of experience';
+
+  @override
+  String get docsTitle => 'Your documents';
+
+  @override
+  String get docsIntro =>
+      'Take clear photos in good light, with the whole document in the frame. Only Fenak admins can see them.';
+
+  @override
+  String get docsIdentityLabel => 'Prove your identity with';
+
+  @override
+  String get docsIdCard => 'National ID';
+
+  @override
+  String get docsLicence => 'Driving licence';
+
+  @override
+  String get docsOptional => 'Optional';
+
+  @override
+  String get docsExperienceHint => 'Vocational certificate or a letter from your workshop.';
+
+  @override
+  String get docStateMissing => 'Not uploaded yet';
+
+  @override
+  String get docStateUploaded => 'Uploaded';
+
+  @override
+  String get docStateReupload => 'The admin asked for a new photo';
+
+  @override
+  String docStateUploading(int percent) {
+    return 'Uploading… $percent%';
+  }
+
+  @override
+  String get docStateFailed => 'Upload failed. Nothing was sent for review.';
+
+  @override
+  String get docTakePhoto => 'Take photo';
+
+  @override
+  String get docRetakePhoto => 'Take again';
+
+  @override
+  String get docChooseGallery => 'Choose from gallery';
+
+  @override
+  String get docWarningRetake => 'Accepted. A clearer, sharper photo will make the review faster.';
+
+  @override
+  String get docsSubmit => 'Send for review';
+
+  @override
+  String get docsSubmitConfirmTitle => 'Send your documents?';
+
+  @override
+  String get docsSubmitConfirmBody => 'An admin will check them. You can\'t change them while they are being reviewed.';
+
+  @override
+  String get docsSent => 'Documents sent for review.';
+
+  @override
+  String get selfieConsentTitle => 'Consent for your selfie';
+
+  @override
+  String get selfieConsentBody =>
+      'Fenak uses your selfie only to check that you are the person on the ID. An admin reviews it; the photo is kept encrypted and deleted 30 days after the decision.';
+
+  @override
+  String get selfieConsentAgree => 'I agree';
 }

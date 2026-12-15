@@ -302,6 +302,33 @@ async function main(): Promise<void> {
   const afterRemove = (await call('GET', '/v1/vehicles', { token: otherCustomer.token })).body.vehicles as { id: string; isDefault: boolean }[];
   check(afterRemove.length === 1 && afterRemove[0]!.id === car1.body.id && afterRemove[0]!.isDefault, 'removing the default car makes the remaining car the default');
 
+  // ------------------------------------------------------------ 7. RC-04 rejection, resubmission and lock (S4)
+  console.log('7. RC-04 rejection, resubmission and lock');
+  const mech2 = await signUp('mechanic', 'Samir');
+  const consent = await call('POST', '/v1/mechanic/consents/selfie', { token: mech2.token, body: { noticeVersion: '2026-12-selfie-v1' } });
+  check(consent.status === 201, 'the mechanic gives the separate selfie consent');
+  const up2 = async (docType: string, w: number, h: number) =>
+    (await call('POST', `/v1/mechanic/documents?docType=${docType}`, { token: mech2.token, raw: await testImage(w, h) })).status;
+  check((await up2('DRIVING_LICENCE', 1500, 950)) === 201 && (await up2('SELFIE', 1100, 1100)) === 201, 'a driving licence and a live selfie are uploaded (no ID card)');
+  const sent2 = await call('POST', '/v1/mechanic/verification/submit', { token: mech2.token });
+  check(sent2.status === 200 && sent2.body.identityOption === 'licence', 'licence + selfie is a complete set (RC-04)');
+  const rej1 = await call('POST', `/v1/admin/verifications/${mech2.userId}/reject`, { headers: verifier.headers, body: { reasonCode: 'face_mismatch', failedDocTypes: ['SELFIE'] } });
+  check(rej1.status === 200 && rej1.body.resubmissionLocked === false, 'admin rejects with a fixed reason and marks the selfie');
+  const st2 = await call('GET', '/v1/mechanic/status', { token: mech2.token });
+  check(st2.body.rejectionCode === 'face_mismatch' && st2.body.reuploadNeeded?.join() === 'SELFIE', 'the mechanic sees the reason and what to upload again');
+  const early2 = await call('POST', '/v1/mechanic/verification/submit', { token: mech2.token });
+  check(early2.status === 409 && early2.body.error.code === 'REUPLOAD_REQUIRED', 'resubmitting without a new selfie is refused');
+  check((await up2('SELFIE', 1120, 1120)) === 201 && (await call('POST', '/v1/mechanic/verification/submit', { token: mech2.token })).status === 200, 'a new selfie, then the resubmission is accepted');
+  const rej2 = await call('POST', `/v1/admin/verifications/${mech2.userId}/reject`, { headers: verifier.headers, body: { reasonCode: 'suspected_tampering', failedDocTypes: ['DRIVING_LICENCE'] } });
+  check(rej2.body.resubmissionLocked === true, 'suspected tampering locks resubmission');
+  check((await call('POST', '/v1/mechanic/documents?docType=DRIVING_LICENCE', { token: mech2.token, raw: await testImage(1500, 960) })).body.error?.code === 'RESUBMISSION_LOCKED', 'a locked mechanic cannot upload');
+  const unlock = await call('POST', `/v1/admin/verifications/${mech2.userId}/unlock`, { headers: verifier.headers, body: { reason: 'Original licence checked in person' } });
+  check(unlock.status === 200 && unlock.body.resubmissionLocked === false, 'an admin unlocks with a reason');
+  const hist = await call('GET', `/v1/admin/verifications/${mech2.userId}`, { headers: verifier.headers });
+  check(hist.body.history?.length === 2 && hist.body.history[0].rejectionCode === 'suspected_tampering', 'A-04 shows the decision history (GAP-10)');
+  const found = await call('GET', `/v1/admin/users?q=0${mech2.phone.slice(3)}`, { headers: verifier.headers });
+  check(found.body.users?.length === 1 && found.body.users[0].id === mech2.userId && found.body.users[0].verificationStatus === 'rejected', 'admin finds the mechanic by phone in the user list (US-043)');
+
   console.log(results.join('\n'));
   console.log(failures ? `\nSMOKE TEST FAILED: ${failures} check(s)` : `\nSMOKE TEST PASSED: ${results.length} checks`);
   process.exit(failures ? 1 : 0);

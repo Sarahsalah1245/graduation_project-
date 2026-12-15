@@ -19,6 +19,31 @@ import { authenticate, requireRole } from '../auth/guards';
 export const REQUIRED_DOCS: DocumentType[] = ['ID_FRONT', 'ID_BACK', 'DRIVING_LICENCE', 'SELFIE'];
 const DOC_TYPES = ['ID_FRONT', 'ID_BACK', 'DRIVING_LICENCE', 'SELFIE', 'EXPERIENCE_PROOF'] as const;
 
+/**
+ * RC-04 required set: national-ID front and back, or a driving licence, plus the live selfie. Returns the
+ * document types still needed (when neither identity option is complete, the missing ID sides are listed).
+ */
+export function missingDocs(have: Set<DocumentType>): DocumentType[] {
+  const out: DocumentType[] = [];
+  const idCard = have.has('ID_FRONT') && have.has('ID_BACK');
+  if (!idCard && !have.has('DRIVING_LICENCE')) out.push(...(['ID_FRONT', 'ID_BACK'] as DocumentType[]).filter((t) => !have.has(t)));
+  if (!have.has('SELFIE')) out.push('SELFIE');
+  return out;
+}
+
+export function identityOption(have: Set<DocumentType>): 'id_card' | 'licence' | null {
+  if (have.has('ID_FRONT') && have.has('ID_BACK')) return 'id_card';
+  return have.has('DRIVING_LICENCE') ? 'licence' : null;
+}
+
+/** RC-04 "re-upload only what failed": failed types with no new upload since the rejection. */
+export function reuploadNeeded(p: { failedDocTypes: DocumentType[]; decidedAt: Date | null; verificationStatus: string; documents: { docType: DocumentType; uploadedAt: Date }[] }): DocumentType[] {
+  if (p.verificationStatus !== 'REJECTED' || !p.decidedAt) return [];
+  return p.failedDocTypes.filter((t) => !p.documents.some((d) => d.docType === t && d.uploadedAt > p.decidedAt!));
+}
+
+const selfieConsentSchema = z.object({ noticeVersion: z.literal(business.verification.selfieNoticeVersion) }).strict();
+
 const uploadQuery = z.object({ docType: z.enum(DOC_TYPES), fileName: z.string().trim().max(120).optional() }).strict();
 const workSchema = z
   .object({
@@ -35,7 +60,11 @@ const workSchema = z
 async function profileOf(userId: string) {
   const p = await prisma.mechanicProfile.findUnique({
     where: { userId },
-    include: { expertise: { include: { serviceType: true } }, documents: { orderBy: { uploadedAt: 'asc' } } },
+    include: {
+      expertise: { include: { serviceType: true } },
+      documents: { orderBy: { uploadedAt: 'asc' } },
+      user: { select: { consents: { where: { purpose: 'SELFIE_BIOMETRIC' }, select: { id: true }, take: 1 } } },
+    },
   });
   if (!p) throw new AppError('NOT_FOUND');
   return p;
@@ -49,7 +78,14 @@ function statusView(p: Awaited<ReturnType<typeof profileOf>>) {
     submittedAt: p.submittedAt,
     resubmissionsLeft: Math.max(0, business.verification.maxResubmissions - p.resubmissionCount),
     documents: [...latest.values()].map((d) => ({ id: d.id, docType: d.docType, uploadedAt: d.uploadedAt, aiFindings: d.aiFindings })),
-    missing: REQUIRED_DOCS.filter((t) => !latest.has(t)),
+    missing: missingDocs(new Set(latest.keys())),
+    // RC-04 additions (S4)
+    identityOption: identityOption(new Set(latest.keys())),
+    rejectionCode: p.rejectionCode?.toLowerCase() ?? null,
+    failedDocTypes: p.failedDocTypes,
+    reuploadNeeded: reuploadNeeded(p),
+    resubmissionLocked: p.resubmissionLocked,
+    selfieConsent: p.user.consents.length > 0,
     work: {
       isAvailable: p.isAvailable,
       roadsideOptIn: p.roadsideOptIn,
@@ -76,6 +112,7 @@ export function mechanicRouter(docs: DocumentClient | null): Router {
       const p = await profileOf(req.user!.id);
       if (p.verificationStatus === 'VERIFIED' || (p.verificationStatus === 'PENDING' && p.submittedAt)) throw new AppError('CONFLICT');
       if (p.documents.length >= business.verification.maxFiles * (1 + business.verification.maxResubmissions)) throw new AppError('CONFLICT');
+      if (p.verificationStatus === 'REJECTED' && p.resubmissionLocked) throw new AppError('RESUBMISSION_LOCKED');
       const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       if (body.length > business.verification.maxFileBytes) throw new AppError('FILE_TOO_LARGE');
       const stored = await docs.upload({ mechanicId: req.user!.id, docType: q.docType, fileName: q.fileName, body, actor: { id: req.user!.id, role: 'mechanic', ip: req.ip } });
@@ -93,15 +130,36 @@ export function mechanicRouter(docs: DocumentClient | null): Router {
       const p = await profileOf(req.user!.id);
       if (p.verificationStatus === 'VERIFIED' || (p.verificationStatus === 'PENDING' && p.submittedAt)) throw new AppError('CONFLICT');
       const have = new Set(p.documents.map((d) => d.docType));
-      if (REQUIRED_DOCS.some((t) => !have.has(t))) throw new AppError('DOCUMENTS_INCOMPLETE');
+      if (missingDocs(have).length > 0) throw new AppError('DOCUMENTS_INCOMPLETE');
       const resubmission = p.verificationStatus === 'REJECTED';
+      if (resubmission && p.resubmissionLocked) throw new AppError('RESUBMISSION_LOCKED');
       if (resubmission && p.resubmissionCount >= business.verification.maxResubmissions) throw new AppError('CONFLICT');
+      const stillNeeded = reuploadNeeded(p);
+      if (stillNeeded.length > 0) throw new AppError('REUPLOAD_REQUIRED', stillNeeded.map((t) => ({ field: t, issue: 'reupload' })));
       await prisma.mechanicProfile.update({
         where: { userId: p.userId },
-        data: { verificationStatus: 'PENDING', submittedAt: new Date(), rejectionReason: null, ...(resubmission ? { resubmissionCount: { increment: 1 } } : {}) },
+        data: {
+          verificationStatus: 'PENDING', submittedAt: new Date(), rejectionReason: null, rejectionCode: null, failedDocTypes: [],
+          ...(resubmission ? { resubmissionCount: { increment: 1 } } : {}),
+        },
       });
       await audit({ actorId: p.userId, actorRole: 'MECHANIC', action: resubmission ? 'verification.resubmitted' : 'verification.submitted', targetType: 'mechanic', targetId: p.userId, ip: req.ip });
       res.json(statusView(await profileOf(req.user!.id)));
+    }),
+  );
+
+  /** M-02 separate consent before the live selfie (INC-22, RC-15; purpose SELFIE_BIOMETRIC). Idempotent. */
+  r.post(
+    '/consents/selfie',
+    asyncHandler(async (req, res) => {
+      const { noticeVersion } = parse(selfieConsentSchema, req.body);
+      const u = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id }, select: { language: true } });
+      const existing = await prisma.consent.findFirst({ where: { userId: req.user!.id, purpose: 'SELFIE_BIOMETRIC', noticeVersion } });
+      if (!existing) {
+        await prisma.consent.create({ data: { userId: req.user!.id, purpose: 'SELFIE_BIOMETRIC', noticeVersion, language: u.language } });
+        await audit({ actorId: req.user!.id, actorRole: 'MECHANIC', action: 'consent.selfie_accepted', targetType: 'user', targetId: req.user!.id, details: { noticeVersion }, ip: req.ip });
+      }
+      res.status(existing ? 200 : 201).json({ purpose: 'selfie_biometric', noticeVersion });
     }),
   );
 

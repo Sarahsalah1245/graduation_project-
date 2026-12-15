@@ -714,4 +714,159 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get phoneChanged => 'رقم الموبايل اتغير. استخدمه من دلوقتي في تسجيل الدخول.';
+
+  @override
+  String get verifyStartTitle => 'وثّق حسابك';
+
+  @override
+  String get verifyStartBody =>
+      'ارفع بطاقة الرقم القومي (الوجه والظهر) أو رخصة القيادة، والتقط صورة سيلفي مباشرة. ستبدأ في استقبال الطلبات بعد مراجعة المشرف لها.';
+
+  @override
+  String get verifyUploadAction => 'رفع المستندات';
+
+  @override
+  String get verifyReviewBody =>
+      'المستندات قيد المراجعة. يراجعها أحد المشرفين، وستبدأ في استقبال الطلبات بعد الموافقة عليها.';
+
+  @override
+  String get verifyCheckAgain => 'تحقق مرة أخرى';
+
+  @override
+  String verifyReuploadList(String docs) {
+    return 'ارفع من جديد: $docs';
+  }
+
+  @override
+  String verifyAttemptsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'يمكنك إرسال مستنداتك $count مرة أخرى.',
+      few: 'يمكنك إرسال مستنداتك $count مرات أخرى.',
+      two: 'يمكنك إرسال مستنداتك مرتين أخريين.',
+      one: 'يمكنك إرسال مستنداتك مرة واحدة أخرى.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get verifyNoAttemptsLeft => 'استخدمت كل محاولات إعادة الإرسال الثلاث. تواصل مع فريق فنّك للمساعدة.';
+
+  @override
+  String get verifyLocked => 'إعادة الإرسال متوقفة حتى يراجع فريق فنّك حالتك. سنتواصل معك.';
+
+  @override
+  String get verifyResubmitAction => 'صحّح وأرسل مرة أخرى';
+
+  @override
+  String get rejectUnreadable => 'صورة غير واضحة أو غير مقروءة';
+
+  @override
+  String get rejectExpired => 'أحد المستندات منتهي الصلاحية';
+
+  @override
+  String get rejectNameMismatch => 'الاسم لا يطابق ملفك الشخصي';
+
+  @override
+  String get rejectFaceMismatch => 'صورة السيلفي لا تطابق صورة البطاقة';
+
+  @override
+  String get rejectTampering => 'يبدو أن أحد المستندات معدّل';
+
+  @override
+  String get rejectDuplicate => 'هذا المستند مستخدم في حساب آخر';
+
+  @override
+  String get rejectMissing => 'أحد المستندات ناقص';
+
+  @override
+  String get rejectOther => 'سبب آخر';
+
+  @override
+  String get docIdFront => 'بطاقة الرقم القومي – الوجه';
+
+  @override
+  String get docIdBack => 'بطاقة الرقم القومي – الظهر';
+
+  @override
+  String get docLicence => 'رخصة القيادة';
+
+  @override
+  String get docSelfie => 'صورة سيلفي مباشرة';
+
+  @override
+  String get docExperience => 'إثبات الخبرة';
+
+  @override
+  String get docsTitle => 'مستنداتك';
+
+  @override
+  String get docsIntro => 'التقط صورًا واضحة في إضاءة جيدة، مع ظهور المستند كاملًا. لا يراها إلا مشرفو فنّك.';
+
+  @override
+  String get docsIdentityLabel => 'أثبت هويتك بـ';
+
+  @override
+  String get docsIdCard => 'بطاقة الرقم القومي';
+
+  @override
+  String get docsLicence => 'رخصة القيادة';
+
+  @override
+  String get docsOptional => 'اختياري';
+
+  @override
+  String get docsExperienceHint => 'شهادة مهنية أو خطاب من الورشة.';
+
+  @override
+  String get docStateMissing => 'لم يُرفع بعد';
+
+  @override
+  String get docStateUploaded => 'تم الرفع';
+
+  @override
+  String get docStateReupload => 'طلب المشرف صورة جديدة';
+
+  @override
+  String docStateUploading(int percent) {
+    return 'جارٍ الرفع… $percent%';
+  }
+
+  @override
+  String get docStateFailed => 'فشل الرفع. لم يُرسل شيء للمراجعة.';
+
+  @override
+  String get docTakePhoto => 'التقط صورة';
+
+  @override
+  String get docRetakePhoto => 'التقط مرة أخرى';
+
+  @override
+  String get docChooseGallery => 'اختر من المعرض';
+
+  @override
+  String get docWarningRetake => 'تم القبول. صورة أوضح ستجعل المراجعة أسرع.';
+
+  @override
+  String get docsSubmit => 'إرسال للمراجعة';
+
+  @override
+  String get docsSubmitConfirmTitle => 'إرسال مستنداتك؟';
+
+  @override
+  String get docsSubmitConfirmBody => 'سيراجعها أحد المشرفين. لا يمكنك تغييرها أثناء المراجعة.';
+
+  @override
+  String get docsSent => 'تم إرسال المستندات للمراجعة.';
+
+  @override
+  String get selfieConsentTitle => 'الموافقة على صورة السيلفي';
+
+  @override
+  String get selfieConsentBody =>
+      'يستخدم فنّك صورة السيلفي فقط للتأكد من أنك صاحب البطاقة. يراجعها أحد المشرفين، وتُحفظ مشفّرة وتُحذف بعد 30 يومًا من القرار.';
+
+  @override
+  String get selfieConsentAgree => 'أوافق';
 }

@@ -3,9 +3,15 @@ import { Navigate, Route, Routes } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { ReviewPage } from './pages/ReviewPage';
+import { UsersPage } from './pages/UsersPage';
+import { VerificationQueuePage } from './pages/VerificationQueuePage';
 import { useMe } from './session';
 
-/** Routes: /login for signed-out visitors, / (A-02) for signed-in admins. Anything else goes to one of them. */
+/**
+ * Routes: /login for signed-out visitors; for signed-in admins / (A-02), /verifications (A-03),
+ * /verifications/:mechanicId (A-04) and /users (US-043). Anything else goes to the login or the dashboard.
+ */
 export function App() {
   const { t } = useTranslation();
   const me = useMe();
@@ -38,6 +44,9 @@ export function App() {
     <Routes>
       <Route path="/login" element={admin ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route path="/" element={admin ? <DashboardPage me={admin} /> : <Navigate to="/login" replace />} />
+      <Route path="/verifications" element={admin ? <VerificationQueuePage /> : <Navigate to="/login" replace />} />
+      <Route path="/verifications/:mechanicId" element={admin ? <ReviewPage /> : <Navigate to="/login" replace />} />
+      <Route path="/users" element={admin ? <UsersPage /> : <Navigate to="/login" replace />} />
       <Route path="*" element={<Navigate to={admin ? '/' : '/login'} replace />} />
     </Routes>
   );

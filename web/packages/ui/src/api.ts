@@ -59,16 +59,21 @@ export class AdminApi {
     return this.send<T>('POST', path, body, renew);
   }
 
-  private async send<T>(method: string, path: string, body?: unknown, renew = true): Promise<T> {
+  /** Binary download (A-04 document viewer: the bytes come through the API from the document service). */
+  getBlob(path: string): Promise<Blob> {
+    return this.send<Blob>('GET', path, undefined, true, true);
+  }
+
+  private async send<T>(method: string, path: string, body?: unknown, renew = true, blob = false): Promise<T> {
     try {
-      return await this.request<T>(method, path, body);
+      return await this.request<T>(method, path, body, blob);
     } catch (e) {
       if (!renew || !(e instanceof ApiError) || e.status !== 401 || e.code !== 'UNAUTHENTICATED') throw e;
       if (!(await this.refreshOnce())) {
         this.opts.onSessionEnded?.();
         throw new ApiError('SESSION_EXPIRED', 401, e.message);
       }
-      return this.request<T>(method, path, body);
+      return this.request<T>(method, path, body, blob);
     }
   }
 
@@ -85,7 +90,7 @@ export class AdminApi {
     return this.refreshing;
   }
 
-  private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  private async request<T>(method: string, path: string, body?: unknown, blob = false): Promise<T> {
     const headers: Record<string, string> = { 'x-lang': this.opts.language() };
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (method !== 'GET') {
@@ -104,6 +109,7 @@ export class AdminApi {
       throw new ApiError('NETWORK', null, '');
     }
     if (res.status === 204) return undefined as T;
+    if (blob && res.ok) return (await res.blob()) as T;
     const data: unknown = await res.json().catch(() => null);
     if (!res.ok) {
       const err = (data as { error?: { code?: string; message?: string; details?: { field?: string }[] } } | null)?.error;

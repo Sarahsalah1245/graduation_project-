@@ -108,6 +108,13 @@ export const business = {
     maxFileBytes: 10 * 1024 * 1024,
     maxFiles: 6,
     maxResubmissions: 3,
+    // RC-04: these reasons block resubmission until an admin unlocks it.
+    lockingReasons: ['SUSPECTED_TAMPERING', 'DUPLICATE_DOCUMENT'],
+    selfieNoticeVersion: '2026-12-selfie-v1', // separate selfie consent (INC-22, RC-15)
+  },
+  adminUsers: {
+    // US-043 list / search (A-05 subset)
+    pageSize: 20,
   },
 } as const;
 
