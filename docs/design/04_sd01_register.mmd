@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor G as Guest
+  participant App as App (C-01)
+  participant FB as Firebase
+  participant API as API (C-05)
+  participant DB as PostgreSQL
+  G->>App: language, consent, details
+  App->>FB: send code
+  FB-->>G: SMS code
+  G->>App: 6-digit code
+  App->>FB: verify code
+  FB-->>App: ID token
+  App->>API: POST /v1/auth/register
+  Note over API: via NGINX, rate limited
+  API->>FB: check token signature
+  API->>DB: create User + Consent
+  API-->>App: tokens, next = C-16
+  Note over App: tokens in Keystore
+  App-->>G: C-16 add your car
+  G->>App: make, model, year
+  App->>API: POST /v1/vehicles
+  API->>DB: Vehicle (first = default)
+  API-->>App: 201
+  App-->>G: C-01 Home

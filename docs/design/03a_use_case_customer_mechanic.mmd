@@ -1,0 +1,28 @@
+flowchart LR
+  GUEST(["👤 Guest"])
+  CUS(["👤 Customer"])
+  MEC(["👤 Mechanic"])
+  subgraph SYS["Fenak platform"]
+    direction TB
+    UC01(["UC-01 Register and sign in"])
+    UC02(["UC-02 Reset password"])
+    UC05(["UC-05 Create a routine request"])
+    UC09(["UC-09 Roadside emergency"])
+    UC06(["UC-06 Match, choose, book"])
+    UC07(["UC-07 Track job and completion"])
+    UC08(["UC-08 Cancel, withdraw, time out"])
+    UC10(["UC-10 Chat about a job"])
+    UC11(["UC-11 Find a part, order request"])
+    UC12(["UC-12 Rate, review, report"])
+    UC14(["UC-14 Download or delete my data"])
+  end
+  FB(["⚙ Firebase Auth"])
+  GUEST --- UC01
+  CUS --- UC02 & UC05 & UC09 & UC06 & UC07 & UC08 & UC10 & UC11 & UC12 & UC14
+  UC02 & UC06 & UC07 & UC08 & UC10 & UC12 & UC14 --- MEC
+  UC01 --- FB
+  UC02 --- FB
+  UC05 -. "«include»" .-> UC06
+  UC09 -. "«extend»" .-> UC05
+  UC06 -. "«include»" .-> UC07
+  UC08 -. "«extend»" .-> UC07

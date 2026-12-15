@@ -1,0 +1,64 @@
+erDiagram
+  USER ||--o{ CONSENT : gives
+  USER ||--o{ REFRESH_TOKEN : holds
+  USER ||--o{ VEHICLE : owns
+  USER ||--o| MECHANIC_PROFILE : "is (mechanic)"
+  USER ||--o| VENDOR : "is (vendor)"
+  MECHANIC_PROFILE ||--o{ MECHANIC_DOCUMENT : uploads
+  MECHANIC_PROFILE ||--o{ MECHANIC_EXPERTISE : has
+  SERVICE_TYPE ||--o{ MECHANIC_EXPERTISE : "offered as"
+  USER {
+    uuid id PK
+    enum role
+    string phone UK
+    string passwordHash
+    enum accountStatus
+  }
+  CONSENT {
+    uuid id PK
+    uuid userId FK
+    string noticeVersion
+  }
+  REFRESH_TOKEN {
+    uuid id PK
+    uuid userId FK
+    string familyId
+    string tokenHash
+  }
+  VEHICLE {
+    uuid id PK
+    uuid ownerId FK
+    string make
+    string model
+    int year
+    bool isDefault
+  }
+  MECHANIC_PROFILE {
+    uuid userId PK
+    enum verificationStatus
+    bool roadsideOptIn
+    bool isAvailable
+    decimal avgRating
+  }
+  MECHANIC_DOCUMENT {
+    uuid id PK
+    uuid mechanicId FK
+    enum docType
+    string objectRef
+    json aiFindings
+  }
+  MECHANIC_EXPERTISE {
+    uuid mechanicId PK
+    uuid serviceTypeId PK
+  }
+  SERVICE_TYPE {
+    uuid id PK
+    string code UK
+    bool isEmergency
+  }
+  VENDOR {
+    uuid id PK
+    uuid userId FK
+    string legalName
+    enum status
+  }

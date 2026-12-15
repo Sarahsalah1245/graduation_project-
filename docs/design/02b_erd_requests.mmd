@@ -1,0 +1,63 @@
+erDiagram
+  USER ||--o{ SERVICE_REQUEST : creates
+  VEHICLE ||--o{ SERVICE_REQUEST : for
+  SERVICE_TYPE ||--o{ SERVICE_REQUEST : "type of"
+  SERVICE_REQUEST ||--o{ REQUEST_OFFER : "offered via"
+  USER ||--o{ REQUEST_OFFER : receives
+  SERVICE_REQUEST ||--o{ STATUS_HISTORY : records
+  SERVICE_REQUEST ||--o{ CHAT_MESSAGE : has
+  SERVICE_REQUEST ||--o| REVIEW : "rated by"
+  SERVICE_REQUEST ||--o{ PART_ORDER_REQUEST : includes
+  PART ||--o{ PART_ORDER_REQUEST : "ordered in"
+  PART ||--o{ LISTING : "sold as"
+  VENDOR ||--o{ LISTING : publishes
+  SERVICE_REQUEST {
+    uuid id PK
+    uuid customerId FK
+    uuid vehicleId FK
+    uuid serviceTypeId FK
+    enum type
+    enum status
+    uuid assignedMechanicId FK
+    string idempotencyKey UK
+  }
+  REQUEST_OFFER {
+    uuid id PK
+    uuid requestId FK
+    uuid mechanicId FK
+    enum status
+    int round
+    datetime expiresAt
+  }
+  STATUS_HISTORY {
+    uuid id PK
+    uuid requestId FK
+    enum toStatus
+  }
+  CHAT_MESSAGE {
+    uuid id PK
+    uuid requestId FK
+    uuid senderId FK
+  }
+  REVIEW {
+    uuid id PK
+    uuid requestId FK
+    int rating
+  }
+  PART {
+    uuid id PK
+    string name
+  }
+  LISTING {
+    uuid id PK
+    uuid vendorId FK
+    uuid partId FK
+    int priceEgp
+    int stock
+  }
+  PART_ORDER_REQUEST {
+    uuid id PK
+    uuid requestId FK
+    uuid partId FK
+    enum status
+  }

@@ -1,0 +1,66 @@
+classDiagram
+  direction LR
+  class MatchingStrategy {
+    <<interface>>
+    +name: string
+    +rank(req, candidates) RankedMechanic[]
+  }
+  class WeightedScoreStrategy {
+    -config: MatchingConfig
+    +rank(req, candidates) RankedMechanic[]
+  }
+  class NearestFirstStrategy {
+    +rank(req, candidates) RankedMechanic[]
+  }
+  class RankedMechanic {
+    +mechanicId: string
+    +distanceKm: number
+    +score: number
+  }
+  class RequestService {
+    +createRoutine(customerId, input)
+    +createEmergency(customerId, input)
+    +rankFor(request) RankedMechanic[]
+    +selectMechanic(customerId, reqId, mechId)
+    +acceptOffer(mechanicId, offerId)
+    +expireOffer(offerId)
+    +runDispatchRound(reqId, round)
+  }
+  class OtpVerifier {
+    <<interface>>
+    +verify(token) VerifiedPhone
+  }
+  class FirebaseOtpVerifier {
+    -projectId: string
+    +verify(token) VerifiedPhone
+  }
+  class DocumentClient {
+    -baseUrl: string
+    -agent: https.Agent
+    +upload(mechanicId, docType, body, actor)
+    +restore(id, actor)
+  }
+  class MalwareScanner {
+    <<interface>>
+    +scan(bytes) ScanResult
+  }
+  class ClamdScanner {
+    +scan(bytes) ScanResult
+  }
+  class StorageAdapter {
+    <<interface>>
+    +put(key, bytes)
+    +get(key) Buffer
+  }
+  class S3Storage {
+    -bucket: string
+    +put(key, bytes)
+    +get(key) Buffer
+  }
+  MatchingStrategy <|.. WeightedScoreStrategy
+  MatchingStrategy <|.. NearestFirstStrategy
+  RequestService "1" --> "1" MatchingStrategy : uses
+  MatchingStrategy ..> RankedMechanic : returns 0..*
+  OtpVerifier <|.. FirebaseOtpVerifier
+  MalwareScanner <|.. ClamdScanner
+  StorageAdapter <|.. S3Storage
