@@ -14,6 +14,7 @@
 The admin and vendor screens are in `web/docs/screen-map.md`.
 
 Phone check of the S2 screens (Galaxy A17, against the local stack, 15 Dec 2026): `mobile/docs/screenshots/s2/`.
+Phone check of the S3 screens (same phone and stack, 15 Dec 2026): `mobile/docs/screenshots/s3/`.
 
 Status: **Not Started** · **In Progress** · **Implemented** · **Tested** (widget + golden tests in AR and EN, and the phone check done).
 

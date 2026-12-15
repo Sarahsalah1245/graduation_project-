@@ -128,8 +128,26 @@ class PhoneChangeScreen extends StatelessWidget {
   }
 }
 
-class _PhoneChangeView extends StatelessWidget {
+class _PhoneChangeView extends StatefulWidget {
   const _PhoneChangeView();
+
+  @override
+  State<_PhoneChangeView> createState() => _PhoneChangeViewState();
+}
+
+/// Owns the two text fields of the first step. They leave the screen during the code step; without their
+/// own controllers they came back empty while the view model still held the old number and password
+/// (found on the phone, 2026-12-15), so the screen no longer showed what would be sent.
+class _PhoneChangeViewState extends State<_PhoneChangeView> {
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _password.dispose();
+    super.dispose();
+  }
 
   Future<void> _next(BuildContext context, PhoneChangeViewModel vm) async {
     final l10n = AppLocalizations.of(context);
@@ -158,6 +176,7 @@ class _PhoneChangeView extends StatelessWidget {
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
             autofillHints: const [AutofillHints.telephoneNumber],
+            controller: _phone,
             errorText: vm.phoneInvalid ? l10n.phoneInvalid : (vm.phoneSame ? l10n.phoneSame : null),
             onChanged: vm.setPhone,
           ),
@@ -168,6 +187,7 @@ class _PhoneChangeView extends StatelessWidget {
             obscureText: vm.obscurePassword,
             textDirection: TextDirection.ltr,
             autofillHints: const [AutofillHints.password],
+            controller: _password,
             inputFormatters: [LengthLimitingTextInputFormatter(Validators.passwordMaxLength)],
             errorText: vm.passwordMissing ? l10n.passwordRequired : null,
             onChanged: vm.setPassword,
