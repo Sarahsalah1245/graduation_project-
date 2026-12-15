@@ -68,6 +68,14 @@ export const messages = {
     en: 'Upload all required documents before submitting.',
     ar: 'ارفع كل المستندات المطلوبة قبل الإرسال.',
   },
+  REUPLOAD_REQUIRED: {
+    en: 'Upload new copies of the documents the admin marked before submitting again.',
+    ar: 'ارفع نسخًا جديدة من المستندات التي حددها المشرف قبل الإرسال مرة أخرى.',
+  },
+  RESUBMISSION_LOCKED: {
+    en: 'Resubmission is on hold until the Fenak team reviews your case.',
+    ar: 'إعادة الإرسال متوقفة حتى يراجع فريق فنّك حالتك.',
+  },
   OFFER_TAKEN: {
     en: 'Another mechanic has already accepted this request.',
     ar: 'قبل فني آخر هذا الطلب بالفعل.',
@@ -117,6 +125,8 @@ const STATUS: Record<ErrorCode, number> = {
   VEHICLE_IN_USE: 409,
   NOT_VERIFIED: 403,
   DOCUMENTS_INCOMPLETE: 409,
+  REUPLOAD_REQUIRED: 409,
+  RESUBMISSION_LOCKED: 409,
   OFFER_TAKEN: 409,
   OFFER_EXPIRED: 410,
   EMERGENCY_ALREADY_OPEN: 409,

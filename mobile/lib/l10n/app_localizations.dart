@@ -1444,6 +1444,282 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone number changed. Use it from now on to log in.'**
   String get phoneChanged;
+
+  /// No description provided for @verifyStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your account'**
+  String get verifyStartTitle;
+
+  /// No description provided for @verifyStartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload your national ID (front and back) or your driving licence, and take a live selfie. You start getting jobs once an admin has reviewed them.'**
+  String get verifyStartBody;
+
+  /// No description provided for @verifyUploadAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload documents'**
+  String get verifyUploadAction;
+
+  /// No description provided for @verifyReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents under review. An admin is checking them; you start getting jobs once they are approved.'**
+  String get verifyReviewBody;
+
+  /// No description provided for @verifyCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get verifyCheckAgain;
+
+  /// No description provided for @verifyReuploadList.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload again: {docs}'**
+  String verifyReuploadList(String docs);
+
+  /// No description provided for @verifyAttemptsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You can send your documents 1 more time.} other{You can send your documents {count} more times.}}'**
+  String verifyAttemptsLeft(int count);
+
+  /// No description provided for @verifyNoAttemptsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You have used all 3 resubmissions. Contact the Fenak team for help.'**
+  String get verifyNoAttemptsLeft;
+
+  /// No description provided for @verifyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Resubmission is on hold until the Fenak team reviews your case. We will contact you.'**
+  String get verifyLocked;
+
+  /// No description provided for @verifyResubmitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix and send again'**
+  String get verifyResubmitAction;
+
+  /// No description provided for @rejectUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo is unreadable or blurry'**
+  String get rejectUnreadable;
+
+  /// No description provided for @rejectExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'A document has expired'**
+  String get rejectExpired;
+
+  /// No description provided for @rejectNameMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The name does not match your profile'**
+  String get rejectNameMismatch;
+
+  /// No description provided for @rejectFaceMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The selfie does not match the ID photo'**
+  String get rejectFaceMismatch;
+
+  /// No description provided for @rejectTampering.
+  ///
+  /// In en, this message translates to:
+  /// **'A document looks altered'**
+  String get rejectTampering;
+
+  /// No description provided for @rejectDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This document is used on another account'**
+  String get rejectDuplicate;
+
+  /// No description provided for @rejectMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'A document is missing'**
+  String get rejectMissing;
+
+  /// No description provided for @rejectOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other reason'**
+  String get rejectOther;
+
+  /// No description provided for @docIdFront.
+  ///
+  /// In en, this message translates to:
+  /// **'National ID – front'**
+  String get docIdFront;
+
+  /// No description provided for @docIdBack.
+  ///
+  /// In en, this message translates to:
+  /// **'National ID – back'**
+  String get docIdBack;
+
+  /// No description provided for @docLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving licence'**
+  String get docLicence;
+
+  /// No description provided for @docSelfie.
+  ///
+  /// In en, this message translates to:
+  /// **'Live selfie'**
+  String get docSelfie;
+
+  /// No description provided for @docExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Proof of experience'**
+  String get docExperience;
+
+  /// No description provided for @docsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your documents'**
+  String get docsTitle;
+
+  /// No description provided for @docsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Take clear photos in good light, with the whole document in the frame. Only Fenak admins can see them.'**
+  String get docsIntro;
+
+  /// No description provided for @docsIdentityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Prove your identity with'**
+  String get docsIdentityLabel;
+
+  /// No description provided for @docsIdCard.
+  ///
+  /// In en, this message translates to:
+  /// **'National ID'**
+  String get docsIdCard;
+
+  /// No description provided for @docsLicence.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving licence'**
+  String get docsLicence;
+
+  /// No description provided for @docsOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get docsOptional;
+
+  /// No description provided for @docsExperienceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vocational certificate or a letter from your workshop.'**
+  String get docsExperienceHint;
+
+  /// No description provided for @docStateMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not uploaded yet'**
+  String get docStateMissing;
+
+  /// No description provided for @docStateUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get docStateUploaded;
+
+  /// No description provided for @docStateReupload.
+  ///
+  /// In en, this message translates to:
+  /// **'The admin asked for a new photo'**
+  String get docStateReupload;
+
+  /// No description provided for @docStateUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading… {percent}%'**
+  String docStateUploading(int percent);
+
+  /// No description provided for @docStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed. Nothing was sent for review.'**
+  String get docStateFailed;
+
+  /// No description provided for @docTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get docTakePhoto;
+
+  /// No description provided for @docRetakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take again'**
+  String get docRetakePhoto;
+
+  /// No description provided for @docChooseGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get docChooseGallery;
+
+  /// No description provided for @docWarningRetake.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted. A clearer, sharper photo will make the review faster.'**
+  String get docWarningRetake;
+
+  /// No description provided for @docsSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review'**
+  String get docsSubmit;
+
+  /// No description provided for @docsSubmitConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your documents?'**
+  String get docsSubmitConfirmTitle;
+
+  /// No description provided for @docsSubmitConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'An admin will check them. You can\'t change them while they are being reviewed.'**
+  String get docsSubmitConfirmBody;
+
+  /// No description provided for @docsSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents sent for review.'**
+  String get docsSent;
+
+  /// No description provided for @selfieConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Consent for your selfie'**
+  String get selfieConsentTitle;
+
+  /// No description provided for @selfieConsentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fenak uses your selfie only to check that you are the person on the ID. An admin reviews it; the photo is kept encrypted and deleted 30 days after the decision.'**
+  String get selfieConsentBody;
+
+  /// No description provided for @selfieConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree'**
+  String get selfieConsentAgree;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

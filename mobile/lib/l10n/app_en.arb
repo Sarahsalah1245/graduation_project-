@@ -332,5 +332,72 @@
   "newPhoneLabel": "New phone number",
   "currentPasswordLabel": "Current password",
   "phoneSame": "This is already your number.",
-  "phoneChanged": "Phone number changed. Use it from now on to log in."
+  "phoneChanged": "Phone number changed. Use it from now on to log in.",
+  "verifyStartTitle": "Verify your account",
+  "verifyStartBody": "Upload your national ID (front and back) or your driving licence, and take a live selfie. You start getting jobs once an admin has reviewed them.",
+  "verifyUploadAction": "Upload documents",
+  "verifyReviewBody": "Documents under review. An admin is checking them; you start getting jobs once they are approved.",
+  "verifyCheckAgain": "Check again",
+  "verifyReuploadList": "Upload again: {docs}",
+  "@verifyReuploadList": {
+    "placeholders": {
+      "docs": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyAttemptsLeft": "{count, plural, =1{You can send your documents 1 more time.} other{You can send your documents {count} more times.}}",
+  "@verifyAttemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "verifyNoAttemptsLeft": "You have used all 3 resubmissions. Contact the Fenak team for help.",
+  "verifyLocked": "Resubmission is on hold until the Fenak team reviews your case. We will contact you.",
+  "verifyResubmitAction": "Fix and send again",
+  "rejectUnreadable": "A photo is unreadable or blurry",
+  "rejectExpired": "A document has expired",
+  "rejectNameMismatch": "The name does not match your profile",
+  "rejectFaceMismatch": "The selfie does not match the ID photo",
+  "rejectTampering": "A document looks altered",
+  "rejectDuplicate": "This document is used on another account",
+  "rejectMissing": "A document is missing",
+  "rejectOther": "Other reason",
+  "docIdFront": "National ID – front",
+  "docIdBack": "National ID – back",
+  "docLicence": "Driving licence",
+  "docSelfie": "Live selfie",
+  "docExperience": "Proof of experience",
+  "docsTitle": "Your documents",
+  "docsIntro": "Take clear photos in good light, with the whole document in the frame. Only Fenak admins can see them.",
+  "docsIdentityLabel": "Prove your identity with",
+  "docsIdCard": "National ID",
+  "docsLicence": "Driving licence",
+  "docsOptional": "Optional",
+  "docsExperienceHint": "Vocational certificate or a letter from your workshop.",
+  "docStateMissing": "Not uploaded yet",
+  "docStateUploaded": "Uploaded",
+  "docStateReupload": "The admin asked for a new photo",
+  "docStateUploading": "Uploading… {percent}%",
+  "@docStateUploading": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "docStateFailed": "Upload failed. Nothing was sent for review.",
+  "docTakePhoto": "Take photo",
+  "docRetakePhoto": "Take again",
+  "docChooseGallery": "Choose from gallery",
+  "docWarningRetake": "Accepted. A clearer, sharper photo will make the review faster.",
+  "docsSubmit": "Send for review",
+  "docsSubmitConfirmTitle": "Send your documents?",
+  "docsSubmitConfirmBody": "An admin will check them. You can't change them while they are being reviewed.",
+  "docsSent": "Documents sent for review.",
+  "selfieConsentTitle": "Consent for your selfie",
+  "selfieConsentBody": "Fenak uses your selfie only to check that you are the person on the ID. An admin reviews it; the photo is kept encrypted and deleted 30 days after the decision.",
+  "selfieConsentAgree": "I agree"
 }

@@ -10,6 +10,7 @@ import '../../features/auth/reset_password_screen.dart';
 import '../../features/customer/home/customer_home_screen.dart';
 import '../../features/design_preview/design_preview_menu.dart';
 import '../../features/gates/gate_screens.dart';
+import '../../features/mechanic/documents_screen.dart';
 import '../../features/mechanic/mechanic_shell.dart';
 import '../../features/onboarding/language_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
@@ -68,7 +69,11 @@ GoRouter createRouter(AppServices services) {
           GoRoute(path: 'phone', builder: (_, _) => const PhoneChangeScreen()),
         ],
       ),
-      GoRoute(path: Routes.mechanicGate, builder: (_, _) => const MechanicGateScreen()),
+      GoRoute(
+        path: Routes.mechanicGate,
+        builder: (_, _) => const MechanicGateScreen(),
+        routes: [GoRoute(path: 'documents', builder: (_, _) => const DocumentsScreen())],
+      ),
       GoRoute(
         path: Routes.mechanic,
         builder: (_, _) => const MechanicShell(),

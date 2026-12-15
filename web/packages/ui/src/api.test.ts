@@ -83,6 +83,20 @@ describe('AdminApi (TD-13: HttpOnly cookies + CSRF double submit)', () => {
     expect(f.calls).toHaveLength(1);
   });
 
+  it('getBlob returns the bytes; an error keeps the server code (A-04 viewer)', async () => {
+    const calls: string[] = [];
+    const impl = (async (url: RequestInfo | URL) => {
+      calls.push(String(url));
+      return String(url).endsWith('/ok')
+        ? new Response(new Uint8Array([0xff, 0xd8, 0xff]), { status: 200, headers: { 'content-type': 'image/jpeg' } })
+        : new Response(JSON.stringify(err('DOCUMENT_INTEGRITY_FAILED')), { status: 409 });
+    }) as typeof fetch;
+    const api = new AdminApi({ language: () => 'en', fetchImpl: impl, cookies: () => '' });
+    const blob = await api.getBlob('/v1/admin/documents/ok');
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(new Uint8Array([0xff, 0xd8, 0xff]));
+    await expect(api.getBlob('/v1/admin/documents/bad')).rejects.toMatchObject({ code: 'DOCUMENT_INTEGRITY_FAILED', status: 409 });
+  });
+
   it('reads a cookie only by its exact name', () => {
     expect(readCookie('__Host-fenak_csrf', 'x__Host-fenak_csrf=bad; __Host-fenak_csrf=good')).toBe('good');
     expect(readCookie('__Host-fenak_csrf', 'other=1')).toBeUndefined();

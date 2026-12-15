@@ -64,6 +64,14 @@ class ApiClient {
   Future<Map<String, dynamic>> putBytes(String path, Uint8List bytes, String contentType) =>
       _json('PUT', path, body: bytes, contentType: contentType);
 
+  /// Raw upload with progress (M-02 documents: `POST /v1/mechanic/documents` takes the file as the body).
+  Future<Map<String, dynamic>> postBytes(
+    String path,
+    Uint8List bytes,
+    String contentType, {
+    void Function(int sent, int total)? onProgress,
+  }) => _json('POST', path, body: bytes, contentType: contentType, onProgress: onProgress);
+
   /// Raw download (photos through `GET /v1/files/:token`, which needs the bearer token).
   Future<Uint8List> getBytes(String path) async {
     final data = await _send('GET', path, bytes: true);
@@ -76,8 +84,9 @@ class ApiClient {
     Object? body,
     bool auth = true,
     String? contentType,
+    void Function(int, int)? onProgress,
   }) async {
-    final data = await _send(method, path, body: body, auth: auth, contentType: contentType);
+    final data = await _send(method, path, body: body, auth: auth, contentType: contentType, onProgress: onProgress);
     return data is Map<String, dynamic> ? data : <String, dynamic>{};
   }
 
@@ -88,10 +97,11 @@ class ApiClient {
     bool auth = true,
     String? contentType,
     bool bytes = false,
+    void Function(int, int)? onProgress,
   }) async {
     var token = auth ? await store.read(StoreKeys.accessToken) : null;
     try {
-      return await _request(method, path, body, token, contentType: contentType, bytes: bytes);
+      return await _request(method, path, body, token, contentType: contentType, bytes: bytes, onProgress: onProgress);
     } on ApiException catch (e) {
       if (!auth || e.status != 401 || e.code != 'UNAUTHENTICATED') rethrow;
       token = await _refreshOnce();
@@ -99,7 +109,7 @@ class ApiClient {
         onSessionEnded?.call();
         throw const ApiException(code: 'SESSION_EXPIRED', status: 401);
       }
-      return _request(method, path, body, token, contentType: contentType, bytes: bytes);
+      return _request(method, path, body, token, contentType: contentType, bytes: bytes, onProgress: onProgress);
     }
   }
 
@@ -110,11 +120,13 @@ class ApiClient {
     String? token, {
     String? contentType,
     bool bytes = false,
+    void Function(int, int)? onProgress,
   }) async {
     try {
       final res = await _dio.request<dynamic>(
         path,
         data: body,
+        onSendProgress: onProgress,
         options: Options(
           method: method,
           contentType: contentType,

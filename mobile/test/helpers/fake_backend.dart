@@ -7,8 +7,10 @@ import 'package:fenak_app/core/app_services.dart';
 import 'package:fenak_app/core/auth/identity_services.dart';
 import 'package:fenak_app/core/device/device_identity.dart';
 import 'package:fenak_app/core/locale/locale_controller.dart';
+import 'package:fenak_app/core/media/document_picker.dart';
 import 'package:fenak_app/core/media/photo_picker.dart';
 import 'package:fenak_app/core/storage/key_value_store.dart';
+import 'package:fenak_app/core/verification/verification_models.dart';
 import 'package:flutter/widgets.dart';
 
 /// One recorded call to the fake API.
@@ -179,12 +181,27 @@ class FakePhotoPicker implements PhotoPicker {
   }
 }
 
+/// Gives back synthetic bytes for each document photo (null = the mechanic cancelled the camera).
+class FakeDocumentPicker implements DocumentPicker {
+  bool cancel = false;
+  final List<(DocType, bool)> asked = [];
+
+  @override
+  Future<Uint8List?> take(DocType type, {bool fromGallery = false}) async {
+    asked.add((type, fromGallery));
+    if (cancel) return null;
+    // A JPEG start marker followed by a per-type byte, so uploads are distinguishable.
+    return Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, type.index, 0xff, 0xd9]);
+  }
+}
+
 /// Services wired to [backend] and an in-memory store.
 AppServices fakeServices(
   FakeBackend backend, {
   Map<String, String>? stored,
   Locale locale = LocaleController.arabic,
   PhotoPicker? photos,
+  DocumentPicker? documents,
 }) {
   final store = MemoryKeyValueStore(stored);
   return AppServices.create(
@@ -196,5 +213,6 @@ AppServices fakeServices(
     otp: DevOtpService(),
     google: DevGoogleSignInService('testdevice0001'),
     photos: photos ?? FakePhotoPicker(),
+    documents: documents ?? FakeDocumentPicker(),
   );
 }

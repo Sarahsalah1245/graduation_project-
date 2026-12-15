@@ -248,7 +248,7 @@ is in `docs/PROGRESS.md` → "Sprint board".
 | **S2** Auth, roles, consent | **In Progress** – backend **Tested**; app screens **Tested** with DEV OTP (2026-12-13) | Register (customer/mechanic + consent), login, Google + one-time phone OTP, reset, phone change, refresh rotation with reuse detection, logout, device tokens, admin TOTP + cookies + CSRF + recovery codes + Super-admin MFA reset, lockout, SD-06 limits, min app version, Apple refused | **Real Firebase OTP (Pending keys)**; edge/VPN (S1A). Done 2026-12-13: Flutter G-01 – G-06, C-17, M-10, role gate; React A-01 + A-02 shell | `modules/auth/` | FR-AUTH-01 – 06, FR-PRIV-01, FR-ADM-01, RC-01, RC-02, SD-02, SD-05, SD-06, TD-13, GAP-01, GAP-29, GAP-31, IMP-08, IMP-15, IMP-34 | TC-AUTH-001 – 009, 011, 012, 014 – 016, 018 (API), 019, 020; TC-PRIV-001; TC-SEC-001 – 007, 013, 026, 031, 034, 039, 040; TC-ROLE-001, 002; `team-decisions-2026-12-12.test.ts` |
 | **S3** Profiles, vehicles, storage | **In Progress** – backend **Tested** | Profile edit/photo/privacy, vehicles (≤ 5, fixed list, open-request lock, soft delete), photo pipeline, user-bound links | IMP-19 vehicle list review; screens C-15 – C-17, M-10 | `modules/users/`, `vehicles/`, `files/` | FR-AUTH-05, FR-VEH-01/02, F-23, NFR-013, RC-03, OQ-04, OQ-17, OQ-31, BR-10, BR-11 | TC-PRF-001 – 006; TC-VEH-001 – 003, 007 – 010; TC-FILE-001 – 003, 005, 006; TC-SEC-014, 018, 019, 036 |
 | **S3A** Document intake | **In Progress** – service **Tested** (Docker form) | mTLS (CN + SAN pin), pipeline, OpenBao envelope encryption, append-only hashes and access log, integrity blocking, alerts incl. hourly volume, Super-admin restore, AI step, retake warning | Lab parts: firewall rules + alerts, Wazuh rules, ClamAV mirror (TD-20), step-ca, backups (GAP-39) | `document-service/`, `shared/document-client.ts` | ITR-DOC-01 – 07, ITR-NET-06, PRO-14, PRO-15, TD-16, SD-24, GAP-35, GAP-36, IMP-24 – 29 | TC-DOC-001 – 011, 014; TC-SIEM-001, 003, 004, 005, 007; 38 tests |
-| **S4** Mechanic onboarding & verification | **Implemented (smoke-verified)** | Uploads (ID front/back, licence, selfie) through M11 with AI findings; submit (all 4 required); A-03 queue; A-04 review with findings; document viewer; approve (checklist) / reject (reason); audit; real-time notice | Resubmission limits, push, US-043 user list/search, screens M-01/M-02, A-02 – A-04; formal TC-VER/TC-ADM runs | `modules/mechanic/`, `modules/admin/` | F-04, F-05, F-19 (A-03, A-04), RC-04, BR-31, SEC-55 | `npm run smoke` §2; TC-VER-001 – 017, TC-ADM-001 – 004 **not yet executed** |
+| **S4** Mechanic onboarding & verification | **Tested** (2026-12-15) | RC-04: ID pair **or** licence + selfie (separate consent), uploads through M11 with AI findings; A-03 queue; A-04 review (viewer, advisory findings, 7-item checklist, fixed reasons + failed documents, unlock, history); 3 resubmissions, tampering / duplicate lock; US-043 user list; screens M-01, M-02, A-02 – A-04 | Server refusal of a selfie without consent (PROGRESS item 22); PDF experience proof in the app (item 23); push on a decision (S7); formal TC-VER / TC-ADM runs | `modules/mechanic/`, `modules/admin/`, `mobile/lib/features/mechanic/`, `web/admin/src/pages/` | F-04, F-05, F-19, RC-04, GAP-10, US-043, BR-31, SEC-55, IMP-40 | `s4-verification.test.ts`, smoke §2 + §7, `verification_s4_test.dart`, `Verification.test.tsx`, `e2e/verification.spec.ts` |
 | **S5 / S6** Requests & booking | **Implemented (smoke-verified)** | Service types; routine request with idempotency; ranked results; select; offer + 3-min time-out; atomic accept; decline | Expertise/availability editing, scheduled requests, request photos, maps (F-22), C-06 profile, cancellation; formal tests | `modules/requests/`, `worker.ts` | F-06, F-07, F-08, F-09, RC-06, PRO-05 | `npm run smoke` §3 |
 | **S8** Roadside emergency | **Implemented (smoke-verified)** | Nearest-first rounds 5/10/20 km every 90 s, 3 mechanics per round, opt-in only, one open emergency per customer, first accept wins | Lifecycle after acceptance (with S7), rate policy OQ-26; formal TC-RSA runs | `modules/requests/service.ts`, `modules/realtime/` | F-10, RC-09, FR-RSA-02 | `npm run smoke` §4 (concurrent accept → exactly one winner) |
 | **S11** Parts marketplace | **Implemented (smoke-verified)**, partial | Vendor + Listing tables, seeded catalogue, list by vehicle, Verified vendors only | Vendor sign-up, documents, A-08, portal V-01 – V-07, S11A orders | `modules/parts/` | F-11, BR-V2 | `npm run smoke` §5 |
@@ -270,13 +270,15 @@ App screens for S2 – S3 → S4 completion → S4A → S5/S6 completion → S7 
 ## F. Database and API status
 
 ### Database (`backend/prisma/schema.prisma`)
-- **Models (22):** User, Consent, DeviceToken, RefreshToken, Vehicle, MechanicProfile, MechanicExpertise, MechanicDocument, ServiceType, ServiceRequest, RequestPhoto, RequestOffer, ChatMessage, Part, PartCompatibility, PartOrderRequest, Review, Report, StatusHistory, AuditLog, **Vendor**, **Listing**.
-- **Enums:** Role, AdminLevel, AccountStatus, AuthProvider (PHONE, GOOGLE), Language, VerificationStatus, DocumentType, RequestType, RequestStatus, OfferStatus, PaymentMethod, PartOrderStatus, ReportTargetType, ReportStatus, ConsentPurpose, VendorStatus.
+- **Models (23):** User, Consent, DeviceToken, RefreshToken, Vehicle, MechanicProfile, MechanicExpertise, MechanicDocument, ServiceType, ServiceRequest, RequestPhoto, RequestOffer, ChatMessage, Part, PartCompatibility, PartOrderRequest, Review, Report, StatusHistory, AuditLog, **Vendor**, **Listing**, **VerificationReview**.
+- **Enums:** RejectionCode, Role, AdminLevel, AccountStatus, AuthProvider (PHONE, GOOGLE), Language, VerificationStatus, DocumentType, RequestType, RequestStatus, OfferStatus, PaymentMethod, PartOrderStatus, ReportTargetType, ReportStatus, ConsentPurpose, VendorStatus.
 - **Migrations** (applied by the `migrate` container on every `npm run up`, and in CI):
   1. `20261210212336_init`: all base models; append-only trigger on `audit_logs`; no-update on `status_history`.
   2. `20261211120000_social_sign_in`: `firebaseUid`, nullable phone with a CHECK constraint.
   3. `20261212120000_google_only_and_vendor_listings`: refuses to run if Apple accounts exist; removes APPLE from the enum; adds `mfaRecoveryCodes`, `VendorStatus`, `vendors`, `listings` (price > 0, stock ≥ 0).
-- **Grants:** `infra/postgres/app-grants.sql`. `fenak_app` gets DML only; no TRUNCATE/REFERENCES/TRIGGER; no UPDATE/DELETE on `audit_logs` and `status_history`.
+  4. `20261215120000_default_vehicle`: `isDefault` with one default per customer.
+  5. `20261216120000_verification_rc04`: `RejectionCode`, RC-04 columns on `mechanic_profiles`, append-only `verification_reviews` (GAP-10).
+- **Grants:** `infra/postgres/app-grants.sql`. `fenak_app` gets DML only; no TRUNCATE/REFERENCES/TRIGGER; no UPDATE/DELETE on `audit_logs`, `status_history` and `verification_reviews`.
 - **Seed** (`backend/prisma/seed.ts`, synthetic only, SEC-67):
   - 10 service types with **placeholder** prices
   - 2 admins (Verifier, Super-admin)
@@ -296,19 +298,19 @@ App screens for S2 – S3 → S4 completion → S4A → S5/S6 completion → S7 
 | Profile | `GET/PATCH /v1/me`, `POST /v1/me/phone`, `PUT/DELETE /v1/me/photo`, `GET /v1/me/privacy` | mobile token |
 | Vehicles | `GET /v1/vehicles/catalogue`, `GET/POST /v1/vehicles`, `PATCH/DELETE /v1/vehicles/:id`, `PUT /v1/vehicles/:id/default` (AL-07; every vehicle carries `isDefault`, exactly one per customer) | mobile token; customer |
 | Files | `GET /v1/files/:token` | bound user |
-| Mechanic | `GET /v1/mechanic/status`, `POST /v1/mechanic/documents?docType=`, `POST /v1/mechanic/verification/submit`, `PATCH /v1/mechanic/work` | mechanic |
+| Mechanic | `GET /v1/mechanic/status`, `POST /v1/mechanic/documents?docType=`, `POST /v1/mechanic/consents/selfie`, `POST /v1/mechanic/verification/submit`, `PATCH /v1/mechanic/work` | mechanic |
 | Service types | `GET /v1/service-types` | mobile token |
 | Requests | `POST /v1/requests`, `POST /v1/requests/emergency`, `GET /v1/requests/:id`, `GET /v1/requests/:id/matches`, `POST /v1/requests/:id/select` | customer |
 | Jobs | `GET /v1/jobs/offers`, `POST /v1/jobs/offers/:id/accept`, `POST /v1/jobs/offers/:id/decline`, `GET /v1/jobs/:id` | verified mechanic |
 | Parts | `GET /v1/parts?vehicleId=` | vehicle owner or assigned mechanic |
 | Admin auth | `POST /v1/admin/auth/login` (password + TOTP or recovery code), `/refresh` (CSRF), `/logout` | admin cookies |
-| Admin | `GET /v1/admin/me`, `/dashboard`, `/verifications`, `/verifications/:mechanicId`, `/documents/:docId`; `POST /v1/admin/verifications/:mechanicId/approve`, `/reject` | admin (Verifier+) |
+| Admin | `GET /v1/admin/me`, `/dashboard`, `/verifications`, `/verifications/:mechanicId`, `/documents/:docId`; `POST /v1/admin/verifications/:mechanicId/approve`, `/reject`, `/unlock`; `GET /v1/admin/users` (US-043) | admin (Verifier+) |
 | Super-admin | `POST /v1/admin/documents/:docId/restore`, `POST /v1/admin/admins/:adminId/mfa-reset` | SUPER_ADMIN |
 | Metrics | `GET /metrics` on the separate metrics port (not published) | internal |
 
 **Socket.IO** (`/socket.io/`, `auth.token` = access token; one room per user). Events:
 `emergency:alert`, `offer:new`, `offer:closed`, `offer:declined`, `offer:expired`, `request:accepted`,
-`request:dispatch_round`, `request:no_mechanic`, `verification:decided`, `document:reupload_required`.
+`request:dispatch_round`, `request:no_mechanic`, `verification:decided`, `verification:unlocked`, `document:reupload_required`.
 
 **Document service API** (internal, mTLS only, `document-service/src/app.ts`):
 - `POST /v1/documents`
@@ -333,7 +335,6 @@ Actor headers are trusted only because the caller is authenticated by mTLS (IMP-
 - expertise/availability editing
 - vendor sign-up and portal, orders
 - payments
-- admin user list/search (US-043)
 - push (FCM)
 
 ---

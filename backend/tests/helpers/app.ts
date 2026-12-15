@@ -3,6 +3,7 @@ import { authenticator } from 'otplib';
 import { createApp } from '../../src/app';
 import { prisma } from '../../src/shared/prisma';
 import { redis } from '../../src/shared/redis';
+import { closeEvents } from '../../src/shared/events';
 import { hashPassword } from '../../src/modules/auth/password';
 import { business } from '../../src/config/business';
 
@@ -86,6 +87,7 @@ export async function resetRedis() {
 export async function closeAll() {
   await prisma.$disconnect();
   await redis.quit();
+  await closeEvents(); // the real-time publisher opens its own Redis connection on first use
 }
 
 /** Empty every table except the append-only audit log and Prisma's migration table (test DB only). */

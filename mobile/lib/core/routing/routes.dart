@@ -15,7 +15,8 @@ abstract final class Routes {
   static const vehicles = '/customer/vehicles'; // C-15
   static const vehicleForm = '/customer/vehicles/form'; // C-16 from C-15 (extra: the car to edit)
   static const customerPhone = '/customer/phone'; // phone change from C-17
-  static const mechanicGate = '/mechanic-gate'; // M-01 / M-02 gate
+  static const mechanicGate = '/mechanic-gate'; // M-01 verification status (gate)
+  static const mechanicDocuments = '/mechanic-gate/documents'; // M-02 document upload
   static const mechanic = '/mechanic'; // verified mechanic tabs + M-10
   static const mechanicPhone = '/mechanic/phone'; // phone change from M-10
   static const update = '/update'; // GAP-29
