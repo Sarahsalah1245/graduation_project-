@@ -196,7 +196,8 @@ class _MechanicGateScreenState extends State<MechanicGateScreen> with WidgetsBin
       if (code != null) l10n.mechanicRejectedReason(rejectionLabel(l10n, code)),
       if (s.rejectionReason case final note? when note.isNotEmpty)
         code == null ? l10n.mechanicRejectedReason(note) : '“$note”',
-      if (s.failedDocTypes.isNotEmpty) l10n.verifyReuploadList(s.failedDocTypes.map((t) => docLabel(l10n, t)).join('، ')),
+      if (s.failedDocTypes.isNotEmpty)
+        l10n.verifyReuploadList(s.failedDocTypes.map((t) => docLabel(l10n, t)).join('، ')),
     ];
     return _GateScaffold(
       key: const Key('gate-rejected'),

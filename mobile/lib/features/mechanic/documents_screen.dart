@@ -98,9 +98,7 @@ class _DocumentsView extends StatelessWidget {
                         ),
                         const SizedBox(height: FenakSpacing.md),
                       ],
-                      if (vm.loadError != null) ...[
-                        FormErrorBanner(message: errorText(l10n, vm.loadError!)),
-                      ],
+                      if (vm.loadError != null) ...[FormErrorBanner(message: errorText(l10n, vm.loadError!))],
                       Text(l10n.docsIdentityLabel, style: text.titleSmall),
                       const SizedBox(height: FenakSpacing.sm),
                       SegmentedButton<IdentityOption>(
@@ -113,9 +111,17 @@ class _DocumentsView extends StatelessWidget {
                         onSelectionChanged: vm.busy || !s.canUpload ? null : (v) => vm.identity = v.first,
                       ),
                       const SizedBox(height: FenakSpacing.md),
-                      for (final t in vm.required) _DocTile(type: t, onTake: (g) => _take(context, t, fromGallery: g)),
+                      for (final t in vm.required)
+                        _DocTile(
+                          type: t,
+                          onTake: (g) => _take(context, t, fromGallery: g),
+                        ),
                       for (final t in VerificationViewModel.optional)
-                        _DocTile(type: t, optional: true, onTake: (g) => _take(context, t, fromGallery: g)),
+                        _DocTile(
+                          type: t,
+                          optional: true,
+                          onTake: (g) => _take(context, t, fromGallery: g),
+                        ),
                       const SizedBox(height: FenakSpacing.md),
                       FormErrorBanner(message: vm.submitError == null ? null : errorText(l10n, vm.submitError!)),
                       FenakButton(
@@ -153,7 +159,11 @@ class _DocTile extends StatelessWidget {
     final reupload = s.reuploadNeeded.contains(type);
     final canChange = s.canUpload && !vm.busy;
     final (String state, Color color, IconData icon) = switch (up.phase) {
-      UploadPhase.uploading => (l10n.docStateUploading((up.progress * 100).round()), FenakColors.info, Icons.cloud_upload_outlined),
+      UploadPhase.uploading => (
+        l10n.docStateUploading((up.progress * 100).round()),
+        FenakColors.info,
+        Icons.cloud_upload_outlined,
+      ),
       UploadPhase.failed => (
         '${l10n.docStateFailed} ${up.error == null ? '' : errorText(l10n, up.error!)}'.trim(),
         FenakColors.emergency,
@@ -161,7 +171,11 @@ class _DocTile extends StatelessWidget {
       ),
       UploadPhase.idle when reupload => (l10n.docStateReupload, FenakColors.warning, Icons.restart_alt_rounded),
       UploadPhase.idle when done => (l10n.docStateUploaded, FenakColors.success, Icons.check_circle_rounded),
-      UploadPhase.idle => (optional ? l10n.docsOptional : l10n.docStateMissing, FenakColors.textSecondary, Icons.radio_button_unchecked),
+      UploadPhase.idle => (
+        optional ? l10n.docsOptional : l10n.docStateMissing,
+        FenakColors.textSecondary,
+        Icons.radio_button_unchecked,
+      ),
     };
     final key = type.wire.toLowerCase();
     return Padding(
@@ -181,7 +195,11 @@ class _DocTile extends StatelessWidget {
                     children: [
                       Text(docLabel(l10n, type), style: text.titleSmall),
                       const SizedBox(height: FenakSpacing.xs),
-                      Text(state, key: Key('doc-$key-state'), style: text.bodySmall?.copyWith(color: color)),
+                      Text(
+                        state,
+                        key: Key('doc-$key-state'),
+                        style: text.bodySmall?.copyWith(color: color),
+                      ),
                       if (optional) Text(l10n.docsExperienceHint, style: text.bodySmall),
                     ],
                   ),
@@ -194,7 +212,11 @@ class _DocTile extends StatelessWidget {
             ],
             if (up.warnings.contains('retake_clearer_photo')) ...[
               const SizedBox(height: FenakSpacing.sm),
-              Text(l10n.docWarningRetake, key: Key('doc-$key-warning'), style: text.bodySmall?.copyWith(color: FenakColors.warning)),
+              Text(
+                l10n.docWarningRetake,
+                key: Key('doc-$key-warning'),
+                style: text.bodySmall?.copyWith(color: FenakColors.warning),
+              ),
             ],
             const SizedBox(height: FenakSpacing.md),
             if (up.phase == UploadPhase.failed)

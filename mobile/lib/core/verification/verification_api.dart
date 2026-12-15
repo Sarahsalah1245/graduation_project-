@@ -26,7 +26,8 @@ class VerificationApi {
         ),
       );
 
-  Future<void> acceptSelfieConsent() => _api.post('/v1/mechanic/consents/selfie', {'noticeVersion': selfieNoticeVersion});
+  Future<void> acceptSelfieConsent() =>
+      _api.post('/v1/mechanic/consents/selfie', {'noticeVersion': selfieNoticeVersion});
 
   Future<VerificationStatus> submit() async =>
       VerificationStatus.fromJson(await _api.post('/v1/mechanic/verification/submit', <String, dynamic>{}));

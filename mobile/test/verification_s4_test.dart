@@ -107,7 +107,15 @@ void main() {
         }
         if (m.locked) return (409, FakeBackend.error('RESUBMISSION_LOCKED'));
         m.docs[t] = m.now();
-        return (201, {'id': 'd-$t', 'docType': t, 'warnings': t == 'ID_BACK' ? ['retake_clearer_photo'] : <String>[], 'aiFindings': null});
+        return (
+          201,
+          {
+            'id': 'd-$t',
+            'docType': t,
+            'warnings': t == 'ID_BACK' ? ['retake_clearer_photo'] : <String>[],
+            'aiFindings': null,
+          },
+        );
       });
     }
     return backend;
@@ -123,7 +131,9 @@ void main() {
 
   String stateOf(WidgetTester tester, String doc) => tester.widget<Text>(find.byKey(Key('doc-$doc-state'))).data!;
 
-  testWidgets('M-01 → M-02: ID card and a selfie after its consent, sent for review (TC-VER-001, TC-VER-007)', (tester) async {
+  testWidgets('M-01 → M-02: ID card and a selfie after its consent, sent for review (TC-VER-001, TC-VER-007)', (
+    tester,
+  ) async {
     usePhoneSize(tester);
     final m = Mech();
     final backend = mechanicBackend(m);
@@ -195,10 +205,16 @@ void main() {
     expect(enabled(tester, 'docs-submit'), isTrue); // licence + selfie is a complete set (RC-04)
   });
 
-  testWidgets('rejected: reason, documents to upload again and attempts left; only the marked selfie must be retaken', (tester) async {
+  testWidgets('rejected: reason, documents to upload again and attempts left; only the marked selfie must be retaken', (
+    tester,
+  ) async {
     usePhoneSize(tester);
     final m = Mech()
-      ..docs.addAll({'ID_FRONT': '2026-12-15T09:00:00.000Z', 'ID_BACK': '2026-12-15T09:01:00.000Z', 'SELFIE': '2026-12-15T09:02:00.000Z'})
+      ..docs.addAll({
+        'ID_FRONT': '2026-12-15T09:00:00.000Z',
+        'ID_BACK': '2026-12-15T09:01:00.000Z',
+        'SELFIE': '2026-12-15T09:02:00.000Z',
+      })
       ..consent = true
       ..submittedAt = '2026-12-15T09:03:00.000Z';
     m.reject('face_mismatch', ['SELFIE'], note: 'Please face the camera');
@@ -235,7 +251,10 @@ void main() {
     m.reject('suspected_tampering', ['DRIVING_LICENCE'], lock: true);
     await pumpApp(tester, fakeServices(mechanicBackend(m), stored: signedInEn));
     expect(find.textContaining('Reason: A document looks altered'), findsOneWidget);
-    expect(find.text('Resubmission is on hold until the Fenak team reviews your case. We will contact you.'), findsOneWidget);
+    expect(
+      find.text('Resubmission is on hold until the Fenak team reviews your case. We will contact you.'),
+      findsOneWidget,
+    );
     expect(find.text('Fix and send again'), findsNothing);
     expect(find.byKey(const Key('gate-logout')), findsOneWidget);
   });
@@ -269,7 +288,11 @@ void main() {
   testWidgets('Arabic: the rejected screen reads right to left with the Arabic reason', (tester) async {
     usePhoneSize(tester);
     final m = Mech()
-      ..docs.addAll({'ID_FRONT': '2026-12-15T09:00:00.000Z', 'ID_BACK': '2026-12-15T09:01:00.000Z', 'SELFIE': '2026-12-15T09:02:00.000Z'})
+      ..docs.addAll({
+        'ID_FRONT': '2026-12-15T09:00:00.000Z',
+        'ID_BACK': '2026-12-15T09:01:00.000Z',
+        'SELFIE': '2026-12-15T09:02:00.000Z',
+      })
       ..submittedAt = '2026-12-15T09:03:00.000Z';
     m.reject('unreadable_blurry', ['ID_BACK']);
     await pumpApp(tester, fakeServices(mechanicBackend(m), stored: {...signedInEn, StoreKeys.language: 'ar'}));
