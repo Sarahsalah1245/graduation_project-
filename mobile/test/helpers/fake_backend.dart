@@ -7,17 +7,22 @@ import 'package:fenak_app/core/app_services.dart';
 import 'package:fenak_app/core/auth/identity_services.dart';
 import 'package:fenak_app/core/device/device_identity.dart';
 import 'package:fenak_app/core/locale/locale_controller.dart';
+import 'package:fenak_app/core/media/photo_picker.dart';
 import 'package:fenak_app/core/storage/key_value_store.dart';
 import 'package:flutter/widgets.dart';
 
 /// One recorded call to the fake API.
 class RecordedCall {
-  RecordedCall(this.method, this.path, this.body, this.headers);
+  RecordedCall(this.method, this.path, this.body, this.headers, {this.bytes, this.contentType});
 
   final String method;
   final String path;
   final Map<String, dynamic>? body;
   final Map<String, dynamic> headers;
+
+  /// Raw upload body (profile photo).
+  final Uint8List? bytes;
+  final String? contentType;
 
   String get key => '$method $path';
 }
@@ -54,10 +59,22 @@ class FakeBackend implements HttpClientAdapter {
       options.path,
       data is Map<String, dynamic> ? data : null,
       Map.of(options.headers),
+      bytes: data is Uint8List ? data : null,
+      contentType: options.contentType,
     );
     calls.add(call);
     final handler = handlers[call.key];
     final (status, json) = handler == null ? (404, error('NOT_FOUND')) : await handler(call);
+    if (json is Uint8List) {
+      // A photo download.
+      return ResponseBody.fromBytes(
+        json,
+        status,
+        headers: {
+          Headers.contentTypeHeader: ['image/jpeg'],
+        },
+      );
+    }
     return ResponseBody.fromString(
       json == null ? '' : jsonEncode(json),
       status,
@@ -104,6 +121,38 @@ abstract final class Fixtures {
     'rejectionReason': reason,
   };
 
+  static Map<String, dynamic> vehicle(String id, String make, String model, int year, {bool isDefault = false}) => {
+    'id': id,
+    'make': make,
+    'model': model,
+    'year': year,
+    'isDefault': isDefault,
+    'createdAt': '2026-12-15T10:00:00.000Z',
+  };
+
+  static Map<String, dynamic> vehicles(List<Map<String, dynamic>> list) => {'vehicles': list, 'maxVehicles': 5};
+
+  /// A slice of the server's fixed list (`config/vehicle-catalogue.ts`).
+  static Map<String, dynamic> catalogue() => {
+    'makes': [
+      {
+        'make': 'Toyota',
+        'models': ['Corolla', 'Yaris', 'Camry'],
+      },
+      {
+        'make': 'Kia',
+        'models': ['Rio', 'Cerato', 'Sportage'],
+      },
+      {
+        'make': 'Hyundai',
+        'models': ['Elantra', 'Accent'],
+      },
+    ],
+    'yearMin': 1990,
+    'yearMax': 2027,
+    'maxVehicles': 5,
+  };
+
   static Map<String, dynamic> privacy() => {
     'currentNoticeVersion': '2026-12-v1',
     'reconsentRequired': false,
@@ -118,8 +167,25 @@ abstract final class Fixtures {
   };
 }
 
+/// Returns [next] instead of opening the camera or the gallery.
+class FakePhotoPicker implements PhotoPicker {
+  Uint8List? next;
+  final List<PhotoSourceKind> asked = [];
+
+  @override
+  Future<Uint8List?> pick(PhotoSourceKind source) async {
+    asked.add(source);
+    return next;
+  }
+}
+
 /// Services wired to [backend] and an in-memory store.
-AppServices fakeServices(FakeBackend backend, {Map<String, String>? stored, Locale locale = LocaleController.arabic}) {
+AppServices fakeServices(
+  FakeBackend backend, {
+  Map<String, String>? stored,
+  Locale locale = LocaleController.arabic,
+  PhotoPicker? photos,
+}) {
   final store = MemoryKeyValueStore(stored);
   return AppServices.create(
     store: store,
@@ -129,5 +195,6 @@ AppServices fakeServices(FakeBackend backend, {Map<String, String>? stored, Loca
     adapter: backend,
     otp: DevOtpService(),
     google: DevGoogleSignInService('testdevice0001'),
+    photos: photos ?? FakePhotoPicker(),
   );
 }

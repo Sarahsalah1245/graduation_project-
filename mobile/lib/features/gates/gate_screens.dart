@@ -72,22 +72,6 @@ class StartingScreen extends StatelessWidget {
   Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
 }
 
-/// C-16 gate: a customer finishes registration by adding a car (INC-09, BR-10). The form is S3.
-class AddVehicleGateScreen extends StatelessWidget {
-  const AddVehicleGateScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return _GateScaffold(
-      icon: Icons.directions_car_outlined,
-      title: l10n.addVehicleTitle,
-      body: l10n.addVehicleBody,
-      note: l10n.addVehicleSoon,
-    );
-  }
-}
-
 /// M-01 / M-02 gate (IA-01): a pending or rejected mechanic sees one screen until verified. The document
 /// upload (M-02) is S4.
 class MechanicGateScreen extends StatelessWidget {

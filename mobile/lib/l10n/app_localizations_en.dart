@@ -494,9 +494,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addVehicleBody => 'Fenak needs your car\'s make, model and year to find the right mechanic and parts.';
 
   @override
-  String get addVehicleSoon => 'Adding a car arrives in the next update.';
-
-  @override
   String get mechanicPendingTitle => 'Your account is being reviewed';
 
   @override
@@ -538,9 +535,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editName => 'Edit name';
 
   @override
-  String get photoSoon => 'Profile photo: arrives in a later update.';
-
-  @override
   String get settingsSection => 'Settings';
 
   @override
@@ -580,4 +574,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkError => 'No connection to Fenak. Check your internet and try again.';
+
+  @override
+  String get vehiclesTitle => 'My cars';
+
+  @override
+  String get vehiclesSubtitle => 'Your default car is used for new requests and for spare parts.';
+
+  @override
+  String get vehicleDefault => 'Default';
+
+  @override
+  String get vehicleMakeDefault => 'Make default';
+
+  @override
+  String vehicleDefaultSet(String car) {
+    return '$car is now your default car.';
+  }
+
+  @override
+  String get vehicleEdit => 'Edit';
+
+  @override
+  String get vehicleRemove => 'Remove';
+
+  @override
+  String vehicleActions(String car) {
+    return 'Options for $car';
+  }
+
+  @override
+  String get vehicleRemoveTitle => 'Remove this car?';
+
+  @override
+  String vehicleRemoveBody(String car) {
+    return '$car will be removed from your cars. Past requests keep their details.';
+  }
+
+  @override
+  String vehicleRemoveLastBody(String car) {
+    return '$car is your only car. You\'ll need to add a car again before you can request help.';
+  }
+
+  @override
+  String get vehicleRemoved => 'Car removed.';
+
+  @override
+  String get vehicleAdd => 'Add a car';
+
+  @override
+  String vehicleLimitReached(int max) {
+    return 'You can save up to $max cars.';
+  }
+
+  @override
+  String get vehicleEditTitle => 'Edit car';
+
+  @override
+  String get vehicleFormBody => 'Choose your car from the list so we can match the right mechanics and parts.';
+
+  @override
+  String get vehicleMakeLabel => 'Make';
+
+  @override
+  String get vehicleModelLabel => 'Model';
+
+  @override
+  String get vehicleYearLabel => 'Year';
+
+  @override
+  String get vehicleMakeHint => 'Choose the make';
+
+  @override
+  String get vehicleModelHint => 'Choose the model';
+
+  @override
+  String get vehicleModelFirst => 'Choose the make first';
+
+  @override
+  String get vehicleYearHint => 'Choose the year';
+
+  @override
+  String get vehicleMakeRequired => 'Choose the make.';
+
+  @override
+  String get vehicleModelRequired => 'Choose the model.';
+
+  @override
+  String get vehicleYearRequired => 'Choose the year.';
+
+  @override
+  String get vehicleSave => 'Save car';
+
+  @override
+  String get vehicleSaved => 'Car saved.';
+
+  @override
+  String vehicleCount(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get photoAdd => 'Add a profile photo';
+
+  @override
+  String get photoChange => 'Change profile photo';
+
+  @override
+  String get photoRemove => 'Remove photo';
+
+  @override
+  String get photoFromCamera => 'Take a photo';
+
+  @override
+  String get photoFromGallery => 'Choose from your photos';
+
+  @override
+  String get photoUpdated => 'Photo updated.';
+
+  @override
+  String get photoRemoved => 'Photo removed.';
+
+  @override
+  String photoOf(String name) {
+    return 'Profile photo of $name';
+  }
+
+  @override
+  String get phoneChangeTitle => 'Change phone number';
+
+  @override
+  String get phoneChangeBody => 'We\'ll send a code to the new number. Your current password confirms it\'s you.';
+
+  @override
+  String get newPhoneLabel => 'New phone number';
+
+  @override
+  String get currentPasswordLabel => 'Current password';
+
+  @override
+  String get phoneSame => 'This is already your number.';
+
+  @override
+  String get phoneChanged => 'Phone number changed. Use it from now on to log in.';
 }

@@ -1031,12 +1031,6 @@ abstract class AppLocalizations {
   /// **'Fenak needs your car\'s make, model and year to find the right mechanic and parts.'**
   String get addVehicleBody;
 
-  /// No description provided for @addVehicleSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Adding a car arrives in the next update.'**
-  String get addVehicleSoon;
-
   /// No description provided for @mechanicPendingTitle.
   ///
   /// In en, this message translates to:
@@ -1115,12 +1109,6 @@ abstract class AppLocalizations {
   /// **'Edit name'**
   String get editName;
 
-  /// No description provided for @photoSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile photo: arrives in a later update.'**
-  String get photoSoon;
-
   /// No description provided for @settingsSection.
   ///
   /// In en, this message translates to:
@@ -1198,6 +1186,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No connection to Fenak. Check your internet and try again.'**
   String get networkError;
+
+  /// No description provided for @vehiclesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My cars'**
+  String get vehiclesTitle;
+
+  /// No description provided for @vehiclesSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your default car is used for new requests and for spare parts.'**
+  String get vehiclesSubtitle;
+
+  /// No description provided for @vehicleDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get vehicleDefault;
+
+  /// No description provided for @vehicleMakeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Make default'**
+  String get vehicleMakeDefault;
+
+  /// No description provided for @vehicleDefaultSet.
+  ///
+  /// In en, this message translates to:
+  /// **'{car} is now your default car.'**
+  String vehicleDefaultSet(String car);
+
+  /// No description provided for @vehicleEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get vehicleEdit;
+
+  /// No description provided for @vehicleRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get vehicleRemove;
+
+  /// No description provided for @vehicleActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {car}'**
+  String vehicleActions(String car);
+
+  /// No description provided for @vehicleRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this car?'**
+  String get vehicleRemoveTitle;
+
+  /// No description provided for @vehicleRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{car} will be removed from your cars. Past requests keep their details.'**
+  String vehicleRemoveBody(String car);
+
+  /// No description provided for @vehicleRemoveLastBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{car} is your only car. You\'ll need to add a car again before you can request help.'**
+  String vehicleRemoveLastBody(String car);
+
+  /// No description provided for @vehicleRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Car removed.'**
+  String get vehicleRemoved;
+
+  /// No description provided for @vehicleAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a car'**
+  String get vehicleAdd;
+
+  /// No description provided for @vehicleLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You can save up to {max} cars.'**
+  String vehicleLimitReached(int max);
+
+  /// No description provided for @vehicleEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit car'**
+  String get vehicleEditTitle;
+
+  /// No description provided for @vehicleFormBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your car from the list so we can match the right mechanics and parts.'**
+  String get vehicleFormBody;
+
+  /// No description provided for @vehicleMakeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Make'**
+  String get vehicleMakeLabel;
+
+  /// No description provided for @vehicleModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get vehicleModelLabel;
+
+  /// No description provided for @vehicleYearLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get vehicleYearLabel;
+
+  /// No description provided for @vehicleMakeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the make'**
+  String get vehicleMakeHint;
+
+  /// No description provided for @vehicleModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the model'**
+  String get vehicleModelHint;
+
+  /// No description provided for @vehicleModelFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the make first'**
+  String get vehicleModelFirst;
+
+  /// No description provided for @vehicleYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the year'**
+  String get vehicleYearHint;
+
+  /// No description provided for @vehicleMakeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the make.'**
+  String get vehicleMakeRequired;
+
+  /// No description provided for @vehicleModelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the model.'**
+  String get vehicleModelRequired;
+
+  /// No description provided for @vehicleYearRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the year.'**
+  String get vehicleYearRequired;
+
+  /// No description provided for @vehicleSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save car'**
+  String get vehicleSave;
+
+  /// No description provided for @vehicleSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Car saved.'**
+  String get vehicleSaved;
+
+  /// No description provided for @vehicleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String vehicleCount(int count, int max);
+
+  /// No description provided for @photoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a profile photo'**
+  String get photoAdd;
+
+  /// No description provided for @photoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile photo'**
+  String get photoChange;
+
+  /// No description provided for @photoRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get photoRemove;
+
+  /// No description provided for @photoFromCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get photoFromCamera;
+
+  /// No description provided for @photoFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from your photos'**
+  String get photoFromGallery;
+
+  /// No description provided for @photoUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo updated.'**
+  String get photoUpdated;
+
+  /// No description provided for @photoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo removed.'**
+  String get photoRemoved;
+
+  /// No description provided for @photoOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photo of {name}'**
+  String photoOf(String name);
+
+  /// No description provided for @phoneChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change phone number'**
+  String get phoneChangeTitle;
+
+  /// No description provided for @phoneChangeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll send a code to the new number. Your current password confirms it\'s you.'**
+  String get phoneChangeBody;
+
+  /// No description provided for @newPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New phone number'**
+  String get newPhoneLabel;
+
+  /// No description provided for @currentPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPasswordLabel;
+
+  /// No description provided for @phoneSame.
+  ///
+  /// In en, this message translates to:
+  /// **'This is already your number.'**
+  String get phoneSame;
+
+  /// No description provided for @phoneChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number changed. Use it from now on to log in.'**
+  String get phoneChanged;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

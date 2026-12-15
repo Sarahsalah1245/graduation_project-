@@ -7,6 +7,7 @@ import 'package:fenak_app/features/auth/login_screen.dart';
 import 'package:fenak_app/features/auth/phone_verify_screen.dart';
 import 'package:fenak_app/features/mechanic/mechanic_shell.dart';
 import 'package:fenak_app/features/onboarding/welcome_screen.dart';
+import 'package:fenak_app/features/vehicles/vehicle_form_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -177,7 +178,7 @@ void main() {
     await enter(tester, 'otp-code', DevOtpService.code);
     await tapKey(tester, 'register-next');
 
-    expect(find.byType(AddVehicleGateScreen), findsOneWidget);
+    expect(find.byType(VehicleFormScreen), findsOneWidget);
     expect(backend.callsTo('POST /v1/auth/register').single.body, {
       'role': 'customer',
       'firstName': 'Test',
@@ -257,7 +258,7 @@ void main() {
     await tapKey(tester, 'verify-next');
     await enter(tester, 'otp-code', DevOtpService.code);
     await tapKey(tester, 'verify-next');
-    expect(find.byType(AddVehicleGateScreen), findsOneWidget);
+    expect(find.byType(VehicleFormScreen), findsOneWidget);
     expect(backend.callsTo('POST /v1/auth/phone/verify').single.body, {'otpToken': 'dev-otp:01000000999'});
   });
 
@@ -323,6 +324,9 @@ void main() {
     expect(s.locale.code, 'ar');
     expect(backend.callsTo('PATCH /v1/me').last.body, {'language': 'ar'});
 
+    // The "Saved" message covers the bottom of the screen for a few seconds, as on the phone.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await tapKey(tester, 'account-logout');
     await tester.tap(find.text('تسجيل الخروج').last); // confirm in the dialog (now Arabic)
     await tester.pumpAndSettle();

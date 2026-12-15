@@ -138,4 +138,79 @@ void main() {
       throwsA(isA<ApiException>().having((e) => e.message, 'message', 'بيانات الدخول غير صحيحة.')),
     );
   });
+
+  Future<(AppServices, String)> newCustomer() async {
+    final s = services();
+    final p = phone();
+    final reg = await s.auth.register(
+      RegistrationData(
+        role: UserRole.customer,
+        firstName: 'Live',
+        lastName: 'Cars',
+        phone: p,
+        password: 'live check password 1',
+        language: 'en',
+        noticeVersion: '2026-12-v1',
+      ),
+      await s.otp.verifyCode(p, DevOtpService.code),
+    );
+    await s.session.acceptAuthResponse(reg);
+    return (s, p);
+  }
+
+  test(
+    'S3 cars: catalogue → first car lifts the C-16 gate → default switch → removal promotes → in-use rules',
+    () async {
+      final (s, _) = await newCustomer();
+      final cat = await s.vehicles.catalogue();
+      expect(cat.makes['Toyota'], contains('Corolla'));
+      expect(cat.maxVehicles, 5);
+
+      final first = await s.vehicles.add(make: 'Toyota', model: 'Corolla', year: 2015);
+      expect(first.isDefault, isTrue);
+      await s.session.reloadProfile();
+      expect(s.session.destination, Destination.customerHome);
+
+      final second = await s.vehicles.add(make: 'Kia', model: 'Rio', year: 2019);
+      expect(second.isDefault, isFalse);
+      expect((await s.vehicles.makeDefault(second.id)).isDefault, isTrue);
+      expect((await s.vehicles.list()).vehicles.where((v) => v.isDefault).map((v) => v.id), [second.id]);
+
+      final edited = await s.vehicles.edit(first.id, year: 2016);
+      expect((edited.make, edited.model, edited.year), ('Toyota', 'Corolla', 2016));
+      await expectLater(
+        s.vehicles.edit(first.id, model: 'Rio'), // a Toyota Rio is not on the list
+        throwsA(isA<ApiException>().having((e) => e.code, 'code', 'VALIDATION_FAILED')),
+      );
+
+      await s.vehicles.remove(second.id);
+      final left = (await s.vehicles.list()).vehicles;
+      expect(left.single.id, first.id);
+      expect(left.single.isDefault, isTrue);
+
+      await s.vehicles.remove(first.id);
+      await s.session.reloadProfile();
+      expect(s.session.destination, Destination.addVehicle); // back to the gate
+    },
+  );
+
+  test('S3 phone change: wrong password refused; right password + code to the new number changes the login', () async {
+    final (s, oldPhone) = await newCustomer();
+    final newPhone = phone();
+    await expectLater(
+      s.auth.changePhone(
+        currentPassword: 'not my password',
+        otpToken: await s.otp.verifyCode(newPhone, DevOtpService.code),
+      ),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'INVALID_CREDENTIALS')),
+    );
+    final changed = await s.auth.changePhone(
+      currentPassword: 'live check password 1',
+      otpToken: await s.otp.verifyCode(newPhone, DevOtpService.code),
+    );
+    expect(changed, endsWith(newPhone.substring(1)));
+    await s.session.logout();
+    await expectLater(s.auth.login(oldPhone, 'live check password 1'), throwsA(isA<ApiException>()));
+    expect((await s.auth.login(newPhone, 'live check password 1'))['accessToken'], isA<String>());
+  });
 }

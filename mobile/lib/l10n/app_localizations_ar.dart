@@ -491,9 +491,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addVehicleBody => 'Fenak محتاج ماركة وموديل وسنة عربيتك علشان يلاقيلك الميكانيكي والقطع المناسبة.';
 
   @override
-  String get addVehicleSoon => 'إضافة العربية هتيجي في التحديث الجاي.';
-
-  @override
   String get mechanicPendingTitle => 'حسابك تحت المراجعة';
 
   @override
@@ -535,9 +532,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editName => 'تعديل الاسم';
 
   @override
-  String get photoSoon => 'صورة الملف: هتيجي في تحديث لاحق.';
-
-  @override
   String get settingsSection => 'الإعدادات';
 
   @override
@@ -577,4 +571,147 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get networkError => 'مفيش اتصال بـ Fenak. اتأكد من الإنترنت وجرّب تاني.';
+
+  @override
+  String get vehiclesTitle => 'عربياتي';
+
+  @override
+  String get vehiclesSubtitle => 'العربية الأساسية بتتستخدم في الطلبات الجديدة وقطع الغيار.';
+
+  @override
+  String get vehicleDefault => 'الأساسية';
+
+  @override
+  String get vehicleMakeDefault => 'خليها الأساسية';
+
+  @override
+  String vehicleDefaultSet(String car) {
+    return '$car بقت عربيتك الأساسية.';
+  }
+
+  @override
+  String get vehicleEdit => 'تعديل';
+
+  @override
+  String get vehicleRemove => 'امسح';
+
+  @override
+  String vehicleActions(String car) {
+    return 'اختيارات $car';
+  }
+
+  @override
+  String get vehicleRemoveTitle => 'تمسح العربية دي؟';
+
+  @override
+  String vehicleRemoveBody(String car) {
+    return '$car هتتشال من عربياتك. الطلبات القديمة بتفضل بتفاصيلها.';
+  }
+
+  @override
+  String vehicleRemoveLastBody(String car) {
+    return '$car هي عربيتك الوحيدة. هتحتاج تضيف عربية تاني قبل ما تطلب مساعدة.';
+  }
+
+  @override
+  String get vehicleRemoved => 'العربية اتمسحت.';
+
+  @override
+  String get vehicleAdd => 'أضف عربية';
+
+  @override
+  String vehicleLimitReached(int max) {
+    return 'تقدر تسجل لحد $max عربيات.';
+  }
+
+  @override
+  String get vehicleEditTitle => 'تعديل العربية';
+
+  @override
+  String get vehicleFormBody => 'اختار عربيتك من القائمة علشان نلاقيلك الميكانيكي والقطع المناسبة.';
+
+  @override
+  String get vehicleMakeLabel => 'الماركة';
+
+  @override
+  String get vehicleModelLabel => 'الموديل';
+
+  @override
+  String get vehicleYearLabel => 'سنة الصنع';
+
+  @override
+  String get vehicleMakeHint => 'اختار الماركة';
+
+  @override
+  String get vehicleModelHint => 'اختار الموديل';
+
+  @override
+  String get vehicleModelFirst => 'اختار الماركة الأول';
+
+  @override
+  String get vehicleYearHint => 'اختار السنة';
+
+  @override
+  String get vehicleMakeRequired => 'اختار الماركة.';
+
+  @override
+  String get vehicleModelRequired => 'اختار الموديل.';
+
+  @override
+  String get vehicleYearRequired => 'اختار السنة.';
+
+  @override
+  String get vehicleSave => 'احفظ العربية';
+
+  @override
+  String get vehicleSaved => 'العربية اتحفظت.';
+
+  @override
+  String vehicleCount(int count, int max) {
+    return '$count من $max';
+  }
+
+  @override
+  String get photoAdd => 'أضف صورة شخصية';
+
+  @override
+  String get photoChange => 'غيّر الصورة الشخصية';
+
+  @override
+  String get photoRemove => 'امسح الصورة';
+
+  @override
+  String get photoFromCamera => 'صوّر دلوقتي';
+
+  @override
+  String get photoFromGallery => 'اختار من الصور';
+
+  @override
+  String get photoUpdated => 'الصورة اتغيرت.';
+
+  @override
+  String get photoRemoved => 'الصورة اتمسحت.';
+
+  @override
+  String photoOf(String name) {
+    return 'الصورة الشخصية لـ $name';
+  }
+
+  @override
+  String get phoneChangeTitle => 'تغيير رقم الموبايل';
+
+  @override
+  String get phoneChangeBody => 'هنبعت كود على الرقم الجديد، وكلمة المرور الحالية بتأكد إنه إنت.';
+
+  @override
+  String get newPhoneLabel => 'رقم الموبايل الجديد';
+
+  @override
+  String get currentPasswordLabel => 'كلمة المرور الحالية';
+
+  @override
+  String get phoneSame => 'ده رقمك الحالي فعلاً.';
+
+  @override
+  String get phoneChanged => 'رقم الموبايل اتغير. استخدمه من دلوقتي في تسجيل الدخول.';
 }

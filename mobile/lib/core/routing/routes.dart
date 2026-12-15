@@ -12,8 +12,12 @@ abstract final class Routes {
   static const phoneVerify = '/phone-verify'; // SD-02
   static const addVehicle = '/add-vehicle'; // C-16 gate
   static const customer = '/customer'; // C-01 tabs + C-17
+  static const vehicles = '/customer/vehicles'; // C-15
+  static const vehicleForm = '/customer/vehicles/form'; // C-16 from C-15 (extra: the car to edit)
+  static const customerPhone = '/customer/phone'; // phone change from C-17
   static const mechanicGate = '/mechanic-gate'; // M-01 / M-02 gate
   static const mechanic = '/mechanic'; // verified mechanic tabs + M-10
+  static const mechanicPhone = '/mechanic/phone'; // phone change from M-10
   static const update = '/update'; // GAP-29
   static const unreachable = '/unreachable';
   static const designPreview = '/design-preview'; // debug builds only
@@ -37,9 +41,9 @@ abstract final class Routes {
   /// The redirect for [location], or null to stay. Pure, so it is unit-tested for every role.
   ///
   /// - Signed out: only guest screens (G-01 first, once).
-  /// - Signed in: exactly the screen of the session's destination. A customer cannot open mechanic
-  ///   screens and the reverse, a pending mechanic cannot open the job tabs, and nobody signed in sees
-  ///   the guest screens.
+  /// - Signed in: the screen of the session's destination and the pages under it (C-15 under C-01).
+  ///   A customer cannot open mechanic screens and the reverse, a pending mechanic cannot open the job
+  ///   tabs, a customer without a car cannot get past C-16, and nobody signed in sees the guest screens.
   static String? redirect(SessionController s, String location, {bool allowDesignPreview = false}) {
     if (allowDesignPreview && location == designPreview) return null;
     if (s.status == SessionStatus.starting) return location == starting ? null : starting;
@@ -51,6 +55,6 @@ abstract final class Routes {
       return s.sessionExpiredNotice ? login : welcome;
     }
     final target = forDestination(d);
-    return location == target ? null : target;
+    return location == target || location.startsWith('$target/') ? null : target;
   }
 }

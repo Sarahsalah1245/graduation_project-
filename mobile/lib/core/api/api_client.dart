@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -47,17 +49,49 @@ class ApiClient {
 
   Future<String?>? _refreshing;
 
-  Future<Map<String, dynamic>> get(String path) => _send('GET', path);
+  Future<Map<String, dynamic>> get(String path) => _json('GET', path);
 
   Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body, bool auth = true]) =>
-      _send('POST', path, body: body, auth: auth);
+      _json('POST', path, body: body, auth: auth);
 
-  Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) => _send('PATCH', path, body: body);
+  Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) => _json('PATCH', path, body: body);
 
-  Future<Map<String, dynamic>> _send(String method, String path, {Map<String, dynamic>? body, bool auth = true}) async {
+  Future<Map<String, dynamic>> put(String path, [Map<String, dynamic>? body]) => _json('PUT', path, body: body);
+
+  Future<Map<String, dynamic>> delete(String path) => _json('DELETE', path);
+
+  /// Raw upload (profile photo: `PUT /v1/me/photo` takes the image bytes as the body).
+  Future<Map<String, dynamic>> putBytes(String path, Uint8List bytes, String contentType) =>
+      _json('PUT', path, body: bytes, contentType: contentType);
+
+  /// Raw download (photos through `GET /v1/files/:token`, which needs the bearer token).
+  Future<Uint8List> getBytes(String path) async {
+    final data = await _send('GET', path, bytes: true);
+    return data is List<int> ? Uint8List.fromList(data) : Uint8List(0);
+  }
+
+  Future<Map<String, dynamic>> _json(
+    String method,
+    String path, {
+    Object? body,
+    bool auth = true,
+    String? contentType,
+  }) async {
+    final data = await _send(method, path, body: body, auth: auth, contentType: contentType);
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  Future<Object?> _send(
+    String method,
+    String path, {
+    Object? body,
+    bool auth = true,
+    String? contentType,
+    bool bytes = false,
+  }) async {
     var token = auth ? await store.read(StoreKeys.accessToken) : null;
     try {
-      return await _request(method, path, body, token);
+      return await _request(method, path, body, token, contentType: contentType, bytes: bytes);
     } on ApiException catch (e) {
       if (!auth || e.status != 401 || e.code != 'UNAUTHENTICATED') rethrow;
       token = await _refreshOnce();
@@ -65,17 +99,26 @@ class ApiClient {
         onSessionEnded?.call();
         throw const ApiException(code: 'SESSION_EXPIRED', status: 401);
       }
-      return _request(method, path, body, token);
+      return _request(method, path, body, token, contentType: contentType, bytes: bytes);
     }
   }
 
-  Future<Map<String, dynamic>> _request(String method, String path, Map<String, dynamic>? body, String? token) async {
+  Future<Object?> _request(
+    String method,
+    String path,
+    Object? body,
+    String? token, {
+    String? contentType,
+    bool bytes = false,
+  }) async {
     try {
       final res = await _dio.request<dynamic>(
         path,
         data: body,
         options: Options(
           method: method,
+          contentType: contentType,
+          responseType: bytes ? ResponseType.bytes : null,
           headers: {
             'x-lang': language(),
             'x-app-version': identity.appVersion,
@@ -84,8 +127,7 @@ class ApiClient {
           },
         ),
       );
-      final data = res.data;
-      return data is Map<String, dynamic> ? data : <String, dynamic>{};
+      return res.data;
     } on DioException catch (e) {
       throw _toApiException(e);
     }
@@ -94,7 +136,15 @@ class ApiClient {
   ApiException _toApiException(DioException e) {
     final res = e.response;
     if (res == null) return const ApiException.network();
-    final data = res.data;
+    var data = res.data;
+    if (data is List<int>) {
+      // Byte downloads also get their error body as bytes.
+      try {
+        data = jsonDecode(utf8.decode(data));
+      } on FormatException {
+        data = null;
+      }
+    }
     final error = data is Map && data['error'] is Map ? data['error'] as Map : null;
     final code = error?['code'] as String? ?? 'INTERNAL';
     final details = error?['details'];
@@ -118,7 +168,8 @@ class ApiClient {
     final refresh = await store.read(StoreKeys.refreshToken);
     if (refresh == null) return null;
     try {
-      final tokens = await _request('POST', '/v1/auth/refresh', {'refreshToken': refresh}, null);
+      final reply = await _request('POST', '/v1/auth/refresh', {'refreshToken': refresh}, null);
+      final tokens = reply is Map<String, dynamic> ? reply : const <String, dynamic>{};
       final access = tokens['accessToken'] as String?;
       final next = tokens['refreshToken'] as String?;
       if (access == null || next == null) return null;
