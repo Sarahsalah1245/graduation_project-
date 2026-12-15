@@ -52,7 +52,18 @@ export async function createAdmin(level: 'VERIFIER' | 'SUPER_ADMIN' = 'SUPER_ADM
       firstName: 'Admin', lastName: 'Test', mfaSecret,
     },
   });
-  return { user, phone, mfaSecret, code: () => authenticator.generate(mfaSecret) };
+  return { user, phone, mfaSecret, code: () => freshTotp(mfaSecret) };
+}
+
+/**
+ * A TOTP code that is still valid when the server checks it. The server checks only after bcrypt
+ * (~0.3 s in CI), so a code taken in the last seconds of its 30-s step can expire in transit and the
+ * login fails at random. Near the end of a step, wait (synchronously, without spinning) for the next one.
+ */
+export function freshTotp(secret: string): string {
+  const remaining = authenticator.timeRemaining();
+  if (remaining < 3) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, remaining * 1000 + 50);
+  return authenticator.generate(secret);
 }
 
 /** Reads the admin session cookies set by a response (TD-13). */
