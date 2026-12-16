@@ -1,12 +1,12 @@
 flowchart TB
-  A["1 · Data acquisition<br/>synthetic document photos (no real people);<br/>labelled dataset registered in S4A (GAP-32)"]
+  A["1 · Data acquisition<br/>synthetic document photos (no real people);<br/>labelled dataset registered in S4A"]
   B["2 · Intake (C-08)<br/>size + type check, ClamAV, SHA-256"]
   C["3 · Pre-processing (C-09)<br/>decode, greyscale (OpenCV)"]
   D["4 · Features<br/>sharpness: variance of Laplacian<br/>glare: share of pixels ≥ 250<br/>exposure: mean brightness"]
   E["5 · Threshold rules<br/>(configurable)"]
   F["6 · Findings, advisory<br/>ok / warning, AR + EN text"]
   G["Mechanic: retake hint"]
-  H["Admin A-04: shown beside the document;<br/>the admin decides (SEC-43)"]
+  H["Admin review page: shown beside the document;<br/>the admin decides (SEC-43)"]
   I["7 · Evaluation (S4A)<br/>precision / recall per check,<br/>threshold tuning"]
   A --> B --> C --> D --> E --> F
   F --> G

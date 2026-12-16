@@ -15,11 +15,11 @@ sequenceDiagram
   Note over API: via NGINX, rate limited
   API->>FB: check token signature
   API->>DB: create User + Consent
-  API-->>App: tokens, next = C-16
+  API-->>App: tokens, next: add a car
   Note over App: tokens in Keystore
-  App-->>G: C-16 add your car
+  App-->>G: Add your car screen
   G->>App: make, model, year
   App->>API: POST /v1/vehicles
   API->>DB: Vehicle (first = default)
   API-->>App: 201
-  App-->>G: C-01 Home
+  App-->>G: Home screen
