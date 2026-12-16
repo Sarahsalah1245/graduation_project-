@@ -1,0 +1,50 @@
+erDiagram
+  direction TB
+  ServiceRequest ||--o{ RequestPhoto : "has"
+  ServiceRequest ||--o{ ChatMessage : "has"
+  User ||--o{ ChatMessage : "sends"
+  ServiceRequest ||--o| Review : "has"
+  User ||--o{ Review : "writes"
+  User ||--o{ Review : "rated in"
+  ServiceRequest ||--o{ StatusHistory : "has"
+  StatusHistory {
+    uuid id PK
+    uuid requestId FK
+    enum fromStatus "null"
+    enum toStatus
+    uuid actorId "null"
+    string reason "null"
+    datetime createdAt
+  }
+  RequestPhoto {
+    uuid id PK
+    uuid requestId FK
+    string objectRef
+    datetime createdAt
+    datetime deleteAfter "null"
+  }
+  ChatMessage {
+    uuid id PK
+    uuid requestId FK
+    uuid senderId FK
+    string body
+    string clientMessageId
+    datetime createdAt
+    datetime deleteAfter "null"
+  }
+  Review {
+    uuid id PK
+    uuid requestId FK, UK
+    uuid customerId FK
+    uuid mechanicId FK
+    int rating
+    string text "null"
+    datetime createdAt
+    datetime editableUntil
+  }
+  User {
+    uuid id PK "see other figure"
+  }
+  ServiceRequest {
+    uuid id PK "see other figure"
+  }

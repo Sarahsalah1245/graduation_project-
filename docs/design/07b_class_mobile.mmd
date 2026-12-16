@@ -41,7 +41,28 @@ classDiagram
     +year: int
     +isDefault: bool
   }
+  class VerificationApi {
+    +status() VerificationStatus
+    +upload(type, bytes) UploadResult
+    +acceptSelfieConsent()
+    +submit() VerificationStatus
+  }
+  class VerificationViewModel {
+    +status: VerificationStatus
+    +load()
+    +take(type) bool
+    +retry(type)
+    +submit() bool
+  }
+  class VerificationStatus {
+    +documents: UploadedDocument[]
+    +reuploadNeeded: DocType[]
+    +has(type) bool
+  }
+  VerificationApi ..> VerificationStatus : returns
   AuthApi --> ApiClient
+  VerificationApi --> ApiClient
+  VerificationViewModel --> VerificationApi
   VehicleApi --> ApiClient
   SessionController --> AuthApi
   VehicleFormViewModel --> VehicleApi

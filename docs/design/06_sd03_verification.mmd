@@ -7,7 +7,9 @@ sequenceDiagram
   participant AI as AI worker
   participant K as OpenBao
   actor A as Admin (C-02)
-  Me->>API: POST /v1/mechanic/documents
+  Me->>API: POST /mechanic/consents/selfie
+  Note over API: no consent → selfie refused (409)
+  Me->>API: POST /mechanic/documents
   API->>D: forward (mTLS)
   D->>AV: scan
   AV-->>D: clean
@@ -18,12 +20,17 @@ sequenceDiagram
   Note over D: AES-256-GCM → storage zone
   D-->>API: stored + findings
   API-->>Me: 201 (retake hint)
-  Me->>API: POST /verification/submit
-  A->>API: GET /v1/admin/verifications
-  A->>API: GET /v1/admin/documents/:id
+  Me->>API: POST /mechanic/verification/submit
+  A->>API: GET /admin/verifications
+  A->>API: GET /admin/documents/:id
   API->>D: fetch (mTLS)
-  Note over D: hash check, decrypt
+  Note over D: hash check, decrypt, access log
   D-->>A: document + findings
-  A->>API: approve / reject + reason
-  Note over API: AuditLog, status change
+  alt approve
+    A->>API: approve + 7-item checklist
+  else reject
+    A->>API: reject + fixed reason + failed documents
+    Note over API: tampering / duplicate → locked
+  end
+  Note over API: VerificationReview + AuditLog + status, one transaction
   API-->>Me: real-time notice

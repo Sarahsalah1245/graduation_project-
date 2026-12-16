@@ -1,64 +1,66 @@
 erDiagram
-  USER ||--o{ CONSENT : gives
-  USER ||--o{ REFRESH_TOKEN : holds
-  USER ||--o{ VEHICLE : owns
-  USER ||--o| MECHANIC_PROFILE : "is (mechanic)"
-  USER ||--o| VENDOR : "is (vendor)"
-  MECHANIC_PROFILE ||--o{ MECHANIC_DOCUMENT : uploads
-  MECHANIC_PROFILE ||--o{ MECHANIC_EXPERTISE : has
-  SERVICE_TYPE ||--o{ MECHANIC_EXPERTISE : "offered as"
-  USER {
+  direction TB
+  User ||--o{ Consent : "has"
+  User ||--o{ DeviceToken : "has"
+  User ||--o{ RefreshToken : "has"
+  User ||--o{ Vehicle : "owns"
+  User {
     uuid id PK
     enum role
-    string phone UK
-    string passwordHash
+    string phone UK "null"
+    string firebaseUid UK "null"
+    datetime phoneVerifiedAt "null"
+    string email UK "null"
+    string passwordHash "null"
+    enum authProvider
+    string firstName
+    string lastName
+    enum language
+    string photoRef "null"
     enum accountStatus
+    enum adminLevel "null"
+    string mfaSecret "null"
+    string[] mfaRecoveryCodes
+    int tokenVersion
+    datetime lastLoginAt "null"
+    datetime createdAt
+    datetime updatedAt
   }
-  CONSENT {
-    uuid id PK
-    uuid userId FK
-    string noticeVersion
-  }
-  REFRESH_TOKEN {
-    uuid id PK
-    uuid userId FK
-    string familyId
-    string tokenHash
-  }
-  VEHICLE {
+  Vehicle {
     uuid id PK
     uuid ownerId FK
     string make
     string model
     int year
-    bool isDefault
+    boolean isDefault
+    datetime createdAt
+    datetime updatedAt
+    datetime deletedAt "null"
   }
-  MECHANIC_PROFILE {
-    uuid userId PK
-    enum verificationStatus
-    bool roadsideOptIn
-    bool isAvailable
-    decimal avgRating
-  }
-  MECHANIC_DOCUMENT {
-    uuid id PK
-    uuid mechanicId FK
-    enum docType
-    string objectRef
-    json aiFindings
-  }
-  MECHANIC_EXPERTISE {
-    uuid mechanicId PK
-    uuid serviceTypeId PK
-  }
-  SERVICE_TYPE {
-    uuid id PK
-    string code UK
-    bool isEmergency
-  }
-  VENDOR {
+  Consent {
     uuid id PK
     uuid userId FK
-    string legalName
-    enum status
+    enum purpose
+    string noticeVersion
+    enum language
+    datetime acceptedAt
+  }
+  DeviceToken {
+    uuid id PK
+    uuid userId FK
+    string token UK
+    string platform
+    datetime createdAt
+    datetime lastSeenAt
+  }
+  RefreshToken {
+    uuid id PK
+    uuid userId FK
+    uuid familyId
+    string tokenHash UK
+    string audience
+    datetime expiresAt
+    datetime revokedAt "null"
+    datetime rotatedAt "null"
+    datetime createdAt
   }

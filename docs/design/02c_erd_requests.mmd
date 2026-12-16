@@ -1,0 +1,55 @@
+erDiagram
+  direction LR
+  User ||--o{ ServiceRequest : "creates"
+  Vehicle ||--o{ ServiceRequest : "for"
+  ServiceType ||--o{ ServiceRequest : "typed by"
+  User o|--o{ ServiceRequest : "assigned to"
+  ServiceRequest ||--o{ RequestOffer : "has"
+  User ||--o{ RequestOffer : "receives"
+  ServiceRequest {
+    uuid id PK
+    uuid customerId FK
+    uuid vehicleId FK
+    json vehicleSnapshot
+    uuid serviceTypeId FK
+    enum type
+    enum status
+    decimal lat
+    decimal lng
+    string address "null"
+    string description "null"
+    datetime requestedTime
+    uuid assignedMechanicId FK "null"
+    enum paymentMethod
+    string idempotencyKey
+    string cancelReason "null"
+    int dispatchRound
+    datetime acceptedAt "null"
+    datetime completedAt "null"
+    datetime confirmedAt "null"
+    datetime disputedAt "null"
+    datetime expiresAt "null"
+    datetime createdAt
+    datetime updatedAt
+  }
+  RequestOffer {
+    uuid id PK
+    uuid requestId FK
+    uuid mechanicId FK
+    enum status
+    int round
+    decimal distanceKm
+    decimal score "null"
+    datetime sentAt
+    datetime expiresAt
+    datetime respondedAt "null"
+  }
+  User {
+    uuid id PK "see other figure"
+  }
+  Vehicle {
+    uuid id PK "see other figure"
+  }
+  ServiceType {
+    uuid id PK "see other figure"
+  }
