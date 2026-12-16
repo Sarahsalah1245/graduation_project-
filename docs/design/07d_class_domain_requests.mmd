@@ -1,0 +1,63 @@
+classDiagram
+  direction LR
+  class ServiceRequest {
+    +type: RequestType
+    +status: RequestStatus
+    +idempotencyKey: string
+  }
+  class RequestOffer {
+    +status: OfferStatus
+    +round: int
+    +expiresAt: DateTime
+  }
+  class RequestPhoto {
+    +objectRef: string
+  }
+  class StatusHistory {
+    +fromStatus: RequestStatus
+    +toStatus: RequestStatus
+  }
+  class ChatMessage {
+    +body: string
+  }
+  class Review {
+    +rating: int
+    +text: string
+  }
+  class Vendor {
+    +legalName: string
+    +status: VendorStatus
+  }
+  class Listing {
+    +priceEgp: int
+    +stock: int
+  }
+  class Part {
+    +name: string
+    +category: string
+  }
+  class PartCompatibility {
+    +make: string
+    +model: string
+    +yearFrom: int
+    +yearTo: int
+  }
+  class PartOrderRequest {
+    +quantity: int
+    +status: PartOrderStatus
+  }
+  User "1" *-- "0..1" Vendor
+  User "1" -- "0..*" ServiceRequest : customer
+  User "0..1" -- "0..*" ServiceRequest : assigned mechanic
+  ServiceType "1" -- "0..*" ServiceRequest
+  Vehicle "1" -- "0..*" ServiceRequest
+  ServiceRequest "1" *-- "0..*" RequestOffer
+  ServiceRequest "1" *-- "0..*" RequestPhoto
+  ServiceRequest "1" *-- "0..*" StatusHistory
+  ServiceRequest "1" *-- "0..*" ChatMessage
+  ServiceRequest "1" -- "0..1" Review
+  ServiceRequest "1" -- "0..*" PartOrderRequest
+  Vendor "1" *-- "0..*" Listing
+  Listing "0..*" -- "1" Part
+  Part "1" *-- "0..*" PartCompatibility
+  Part "1" -- "0..*" PartOrderRequest

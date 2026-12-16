@@ -1,0 +1,29 @@
+erDiagram
+  direction TB
+  User ||--o{ Report : "files"
+  User o|..o{ AuditLog : "acts (no FK)"
+  Report {
+    uuid id PK
+    uuid reporterId FK
+    enum targetType
+    uuid targetId
+    string reason
+    enum status
+    datetime createdAt
+    datetime resolvedAt "null"
+  }
+  AuditLog {
+    bigint id PK
+    uuid actorId "null"
+    string actorRole "null"
+    string action
+    string targetType "null"
+    string targetId "null"
+    string reason "null"
+    json details "null"
+    string ip "null"
+    datetime createdAt
+  }
+  User {
+    uuid id PK "see other figure"
+  }

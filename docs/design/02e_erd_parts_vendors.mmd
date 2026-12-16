@@ -1,0 +1,62 @@
+erDiagram
+  direction TB
+  Vendor ||--o{ Listing : "publishes"
+  Part ||--o{ PartCompatibility : "fits"
+  Part ||--o{ PartOrderRequest : "ordered in"
+  Part ||--o{ Listing : "sold as"
+  User ||--o{ PartOrderRequest : "orders"
+  User ||--o| Vendor : "has"
+  ServiceRequest ||--o{ PartOrderRequest : "has"
+  Vendor {
+    uuid id PK
+    uuid userId FK, UK
+    string legalName
+    string commercialRegisterNo "null"
+    string taxCardNo "null"
+    string address "null"
+    string district "null"
+    enum status
+    string rejectionReason "null"
+    decimal avgRating "null"
+    datetime createdAt
+  }
+  Listing {
+    uuid id PK
+    uuid vendorId FK
+    uuid partId FK
+    string brand "null"
+    string partNumber "null"
+    string condition
+    int priceEgp
+    int stock
+    boolean active
+    datetime updatedAt
+  }
+  Part {
+    uuid id PK
+    string name
+    string category
+  }
+  PartCompatibility {
+    uuid id PK
+    uuid partId FK
+    string make
+    string model
+    int yearFrom
+    int yearTo
+  }
+  PartOrderRequest {
+    uuid id PK
+    uuid requestId FK
+    uuid partId FK
+    uuid createdById FK
+    int quantity
+    enum status
+    datetime createdAt
+  }
+  User {
+    uuid id PK "see other figure"
+  }
+  ServiceRequest {
+    uuid id PK "see other figure"
+  }

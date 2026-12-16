@@ -1,0 +1,70 @@
+classDiagram
+  direction LR
+  class User {
+    +id: UUID
+    +role: Role
+    +phone: string
+    +accountStatus: AccountStatus
+  }
+  class Vehicle {
+    +make: string
+    +model: string
+    +year: int
+    +isDefault: boolean
+  }
+  class Consent {
+    +purpose: ConsentPurpose
+    +noticeVersion: string
+  }
+  class RefreshToken {
+    +familyId: UUID
+    +tokenHash: string
+  }
+  class DeviceToken {
+    +token: string
+  }
+  class Report {
+    +targetType: ReportTargetType
+    +status: ReportStatus
+  }
+  class AuditLog {
+    +actorId: UUID
+    +action: string
+  }
+  class MechanicProfile {
+    +verificationStatus: VerificationStatus
+    +resubmissionLocked: boolean
+    +isAvailable: boolean
+    +roadsideOptIn: boolean
+  }
+  class MechanicDocument {
+    +docType: DocumentType
+    +objectRef: string
+    +aiFindings: Json
+  }
+  class VerificationReview {
+    +decision: VerificationStatus
+    +rejectionCode: RejectionCode
+    +checklist: Json
+  }
+  class MechanicExpertise {
+    +mechanicId: UUID
+    +serviceTypeId: UUID
+  }
+  class ServiceType {
+    +code: string
+    +isEmergency: boolean
+    +priceMinEgp: int
+    +priceMaxEgp: int
+  }
+  User "1" *-- "0..*" Consent
+  User "1" *-- "0..*" RefreshToken
+  User "1" *-- "0..*" DeviceToken
+  User "1" -- "0..*" Report : files
+  User "1" ..> "0..*" AuditLog : actor
+  User "1" *-- "0..5" Vehicle
+  User "1" *-- "0..1" MechanicProfile
+  MechanicProfile "1" *-- "0..*" MechanicDocument
+  MechanicProfile "1" *-- "0..*" VerificationReview
+  MechanicProfile "1" *-- "0..*" MechanicExpertise
+  ServiceType "1" -- "0..*" MechanicExpertise

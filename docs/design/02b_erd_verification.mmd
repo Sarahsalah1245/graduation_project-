@@ -1,0 +1,73 @@
+erDiagram
+  direction LR
+  User ||--o| MechanicProfile : "has"
+  MechanicProfile ||--o{ VerificationReview : "has"
+  MechanicProfile ||--o{ MechanicExpertise : "has"
+  ServiceType ||--o{ MechanicExpertise : "offered as"
+  MechanicProfile ||--o{ MechanicDocument : "uploads"
+  MechanicProfile {
+    uuid userId PK, FK
+    enum verificationStatus
+    string rejectionReason "null"
+    enum rejectionCode "null"
+    enum[] failedDocTypes
+    boolean resubmissionLocked
+    int resubmissionCount
+    datetime submittedAt "null"
+    datetime decidedAt "null"
+    string[] carMakes
+    boolean roadsideOptIn
+    boolean isAvailable
+    decimal currentLat "null"
+    decimal currentLng "null"
+    datetime locationUpdatedAt "null"
+    int ratingsCount
+    decimal avgRating "null"
+    int completedCount
+    datetime lastAssignedAt "null"
+    datetime createdAt
+    datetime updatedAt
+  }
+  MechanicDocument {
+    uuid id PK
+    uuid mechanicId FK
+    enum docType
+    string objectRef
+    string sha256
+    string idNumberHmac "null"
+    string idLast4 "null"
+    json aiFindings "null"
+    datetime uploadedAt
+    datetime deleteAfter "null"
+  }
+  VerificationReview {
+    uuid id PK
+    uuid mechanicId FK
+    uuid adminId
+    enum decision
+    enum rejectionCode "null"
+    string note "null"
+    enum[] failedDocTypes
+    json checklist "null"
+    string[] documentIds
+    boolean locked
+    datetime submittedAt "null"
+    datetime decidedAt
+  }
+  MechanicExpertise {
+    uuid mechanicId PK, FK
+    uuid serviceTypeId PK, FK
+  }
+  ServiceType {
+    uuid id PK
+    string code UK
+    string nameAr
+    string nameEn
+    boolean isEmergency
+    int priceMinEgp
+    int priceMaxEgp
+    boolean active
+  }
+  User {
+    uuid id PK "see other figure"
+  }

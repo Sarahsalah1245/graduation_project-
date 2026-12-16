@@ -21,7 +21,7 @@ const { chromium } = require(process.argv[2]); // path to playwright-core
       flowchart: { htmlLabels: true, curve: 'basis', useMaxWidth: false },
       sequence: { useMaxWidth: false },
       gantt: { useMaxWidth: false, barHeight: 26, fontSize: 17, sectionFontSize: 17, leftPadding: 120, useWidth: 1350 },
-      er: { useMaxWidth: false }, class: { useMaxWidth: false },
+      er: { useMaxWidth: false, nodeSpacing: 40, rankSpacing: 60 }, class: { useMaxWidth: false },
     }));
   for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.mmd'))) {
     if (only && !f.startsWith(only)) continue;
