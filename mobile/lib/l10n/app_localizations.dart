@@ -1622,7 +1622,7 @@ abstract class AppLocalizations {
   /// No description provided for @docsExperienceHint.
   ///
   /// In en, this message translates to:
-  /// **'Vocational certificate or a letter from your workshop.'**
+  /// **'Vocational certificate or a letter from your workshop, as a PDF file (up to 10 MB).'**
   String get docsExperienceHint;
 
   /// No description provided for @docStateMissing.
@@ -1666,6 +1666,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Take again'**
   String get docRetakePhoto;
+
+  /// No description provided for @docChoosePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose PDF file'**
+  String get docChoosePdf;
+
+  /// No description provided for @docReplacePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace PDF file'**
+  String get docReplacePdf;
+
+  /// No description provided for @docPdfTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 10 MB. Choose a smaller PDF.'**
+  String get docPdfTooLarge;
+
+  /// No description provided for @docNotPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a PDF. Choose a PDF file.'**
+  String get docNotPdf;
 
   /// No description provided for @docChooseGallery.
   ///

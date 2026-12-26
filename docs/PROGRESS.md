@@ -31,7 +31,7 @@ Last updated: 2026-12-12 (team decisions, local Docker stack, Proof-of-Concept f
 | 20 | `gh auth login` (pull requests); Android phone (Galaxy A17) visible to `adb` – done 2026-12-12 | Quality gate | Owner | Done |
 | 21 | Look approval of the design system (style guide, G-01, G-05, C-01 in Arabic and English; `mobile/docs/screenshots/design-approval/`), green launcher icon and splash | Before S2 | Owner | Done (2026-12-12, PR #2) |
 | 22 | Server refusal of a selfie upload without the separate selfie consent (RC-04, IMP-40) | S4 | Owner | Done (owner decision 2026-12-15) |
-| 23 | Optional experience proof (RC-04) is **PDF only** (IMP-25), so the app needs a file picker (e.g. `file_picker`), a library not in IMP-37. Until approved, M-02 offers ID / licence / selfie only; the API and A-04 already handle the PDF | S4 | Owner | Open |
+| 23 | Optional experience proof (RC-04) is **PDF only** (IMP-25), so the app needs a file picker (e.g. `file_picker`), a library not in IMP-37. Until approved, M-02 offers ID / licence / selfie only; the API and A-04 already handle the PDF | S4 | Owner | Closed 2026-12-26: `file_picker` approved by the owner; M-02 offers "Choose PDF file" (PDF only, refused on the phone over 10 MB or when not a PDF; the server checks again) |
 
 ## Sprint board – work in execution order (re-ordered 2026-12-12)
 
@@ -372,6 +372,7 @@ Local environment (not in the repository): Compose project now `fenak-dev`; `fen
 - **React admin:** sidebar layout; A-02 with the locked count; A-03 queue (oldest first, resubmission and assistant-warning marks); A-04 review (documents opened only through the document service in a viewer, advisory findings per document that never pre-select a decision, 7-item checklist, fixed-reason rejection with failed documents and the lock warning, confirmations, unlock, history); US-043 users page (search, filters, paging; a mechanic opens A-04). Account actions (A-06) stay in S9.
 - **Tests:** API 163 / 163 (13 new), document service 38 / 38, AI worker 5 / 5; smoke **63 / 63** (section 7 new, sections 1 – 6 unchanged); Flutter 79 + goldens, analyze clean, live check 8 / 8 (1 new); web Vitest 8 + 14 (9 new), Playwright 3 / 3 (1 new), typecheck and build pass.
 - **Open:** items 22 (server enforcement of the selfie consent) and 23 (PDF experience proof in the app needs a file-picker library).
+  - 2026-12-26: item 23 closed – the app picks the experience proof as a PDF with `file_picker` (approved by the owner).
 
 ## Change record of 2026-12-15 (selfie consent enforced by the server)
 

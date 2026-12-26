@@ -819,7 +819,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get docsOptional => 'Optional';
 
   @override
-  String get docsExperienceHint => 'Vocational certificate or a letter from your workshop.';
+  String get docsExperienceHint =>
+      'Vocational certificate or a letter from your workshop, as a PDF file (up to 10 MB).';
 
   @override
   String get docStateMissing => 'Not uploaded yet';
@@ -843,6 +844,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get docRetakePhoto => 'Take again';
+
+  @override
+  String get docChoosePdf => 'Choose PDF file';
+
+  @override
+  String get docReplacePdf => 'Replace PDF file';
+
+  @override
+  String get docPdfTooLarge => 'This file is larger than 10 MB. Choose a smaller PDF.';
+
+  @override
+  String get docNotPdf => 'This file is not a PDF. Choose a PDF file.';
 
   @override
   String get docChooseGallery => 'Choose from gallery';
