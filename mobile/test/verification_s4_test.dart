@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fenak_app/core/storage/key_value_store.dart';
 import 'package:fenak_app/core/widgets/widgets.dart';
 import 'package:fenak_app/features/gates/gate_screens.dart';
@@ -143,7 +145,8 @@ void main() {
     await tester.tap(find.text('Upload documents'));
     await tester.pumpAndSettle();
     expect(find.byType(DocumentsScreen), findsOneWidget);
-    expect(find.byKey(const Key('doc-experience_proof')), findsNothing); // PDF only: not offered yet
+    expect(find.byKey(const Key('doc-experience_proof')), findsOneWidget); // optional PDF, not required to send
+    expect(find.byKey(const Key('doc-experience_proof-gallery')), findsNothing); // PDF file only, no photo
     expect(enabled(tester, 'docs-submit'), isFalse);
 
     await tapKey(tester, 'doc-id_front-take');
@@ -204,6 +207,63 @@ void main() {
     expect(stateOf(tester, 'driving_licence'), 'Uploaded');
     expect(backend.callsTo('POST /v1/mechanic/documents?docType=DRIVING_LICENCE'), hasLength(2));
     expect(enabled(tester, 'docs-submit'), isTrue); // licence + selfie is a complete set (RC-04)
+  });
+
+  testWidgets('the optional experience proof is chosen as a PDF file and sent as application/pdf (IMP-25)', (
+    tester,
+  ) async {
+    usePhoneSize(tester);
+    final m = Mech()..consent = true;
+    final backend = mechanicBackend(m);
+    final picker = FakeDocumentPicker();
+    await pumpApp(tester, fakeServices(backend, stored: signedInEn, documents: picker));
+    await tester.tap(find.text('Upload documents'));
+    await tester.pumpAndSettle();
+
+    expect(stateOf(tester, 'experience_proof'), 'Optional');
+    expect(find.byKey(const Key('doc-experience_proof-take')), findsNothing); // no camera for a PDF
+    await tapKey(tester, 'doc-experience_proof-pick');
+    expect(picker.pdfAsked, 1);
+    expect(picker.asked, isEmpty); // the camera and gallery were not opened
+    expect(stateOf(tester, 'experience_proof'), 'Uploaded');
+    final upload = backend.callsTo('POST /v1/mechanic/documents?docType=EXPERIENCE_PROOF').single;
+    expect(upload.contentType, 'application/pdf');
+    expect(String.fromCharCodes(upload.bytes!.sublist(0, 4)), '%PDF');
+    expect(find.text('Replace PDF file'), findsOneWidget);
+
+    // The proof alone is not a complete set: the identity documents are still required.
+    expect(enabled(tester, 'docs-submit'), isFalse);
+  });
+
+  testWidgets('a PDF over 10 MB or a file that is not a PDF is refused on the phone; nothing is sent', (tester) async {
+    usePhoneSize(tester);
+    final m = Mech()..consent = true;
+    final backend = mechanicBackend(m);
+    final picker = FakeDocumentPicker()..pdfTooLarge = true;
+    await pumpApp(tester, fakeServices(backend, stored: signedInEn, documents: picker));
+    await tester.tap(find.text('Upload documents'));
+    await tester.pumpAndSettle();
+
+    await tapKey(tester, 'doc-experience_proof-pick');
+    expect(find.text('This file is larger than 10 MB. Choose a smaller PDF.'), findsOneWidget);
+
+    picker
+      ..pdfTooLarge = false
+      ..pdf = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 0x00, 0xff, 0xd9]); // a JPEG renamed to .pdf
+    await tapKey(tester, 'doc-experience_proof-pick');
+    expect(find.text('This file is not a PDF. Choose a PDF file.'), findsOneWidget);
+    expect(backend.callsTo('POST /v1/mechanic/documents?docType=EXPERIENCE_PROOF'), isEmpty);
+
+    // A refused optional file does not block sending the required documents.
+    await tapKey(tester, 'doc-id_front-take');
+    await tapKey(tester, 'doc-id_back-take');
+    await tapKey(tester, 'doc-selfie-take');
+    expect(enabled(tester, 'docs-submit'), isTrue);
+
+    // Cancelling the picker changes nothing.
+    picker.cancel = true;
+    await tapKey(tester, 'doc-experience_proof-pick');
+    expect(backend.callsTo('POST /v1/mechanic/documents?docType=EXPERIENCE_PROOF'), isEmpty);
   });
 
   testWidgets('rejected: reason, documents to upload again and attempts left; only the marked selfie must be retaken', (

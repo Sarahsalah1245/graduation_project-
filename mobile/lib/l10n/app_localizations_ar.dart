@@ -817,7 +817,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docsOptional => 'اختياري';
 
   @override
-  String get docsExperienceHint => 'شهادة مهنية أو خطاب من الورشة.';
+  String get docsExperienceHint => 'شهادة مهنية أو خطاب من الورشة، كملف PDF (حتى 10 ميجابايت).';
 
   @override
   String get docStateMissing => 'لم يُرفع بعد';
@@ -841,6 +841,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get docRetakePhoto => 'التقط مرة أخرى';
+
+  @override
+  String get docChoosePdf => 'اختر ملف PDF';
+
+  @override
+  String get docReplacePdf => 'استبدل ملف PDF';
+
+  @override
+  String get docPdfTooLarge => 'هذا الملف أكبر من 10 ميجابايت. اختر ملف PDF أصغر.';
+
+  @override
+  String get docNotPdf => 'هذا الملف ليس PDF. اختر ملف PDF.';
 
   @override
   String get docChooseGallery => 'اختر من المعرض';

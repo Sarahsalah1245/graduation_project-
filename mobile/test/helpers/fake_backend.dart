@@ -193,6 +193,19 @@ class FakeDocumentPicker implements DocumentPicker {
     // A JPEG start marker followed by a per-type byte, so uploads are distinguishable.
     return Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, type.index, 0xff, 0xd9]);
   }
+
+  /// What [pickPdf] gives back: a small synthetic PDF unless a test sets other bytes, or [pdfTooLarge].
+  Uint8List? pdf = Uint8List.fromList('%PDF-1.4\n% synthetic workshop letter\n%%EOF\n'.codeUnits);
+  bool pdfTooLarge = false;
+  int pdfAsked = 0;
+
+  @override
+  Future<Uint8List?> pickPdf() async {
+    pdfAsked++;
+    if (cancel) return null;
+    if (pdfTooLarge) throw const DocumentTooLarge();
+    return pdf;
+  }
 }
 
 /// Services wired to [backend] and an in-memory store.

@@ -45,7 +45,11 @@ class _DocumentsView extends StatelessWidget {
       );
       if (!agreed || !await vm.acceptSelfieConsent()) return;
     }
-    await vm.take(type, fromGallery: fromGallery);
+    if (type == DocType.experienceProof) {
+      await vm.pickProof();
+    } else {
+      await vm.take(type, fromGallery: fromGallery);
+    }
   }
 
   Future<void> _submit(BuildContext context) async {
@@ -84,55 +88,59 @@ class _DocumentsView extends StatelessWidget {
             : Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: FenakSizes.contentMaxWidth),
-                  child: ListView(
+                  // A short list (at most 7 tiles): built in full, so "Send" exists without scrolling first.
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.all(FenakSpacing.lg),
-                    children: [
-                      Text(l10n.docsIntro, style: text.bodyMedium),
-                      const SizedBox(height: FenakSpacing.md),
-                      if (s.reuploadNeeded.isNotEmpty) ...[
-                        InfoBanner(
-                          key: const Key('docs-reupload'),
-                          message: l10n.verifyReuploadList(s.reuploadNeeded.map((t) => docLabel(l10n, t)).join('، ')),
-                          icon: Icons.restart_alt_rounded,
-                          color: FenakColors.warning,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(l10n.docsIntro, style: text.bodyMedium),
+                        const SizedBox(height: FenakSpacing.md),
+                        if (s.reuploadNeeded.isNotEmpty) ...[
+                          InfoBanner(
+                            key: const Key('docs-reupload'),
+                            message: l10n.verifyReuploadList(s.reuploadNeeded.map((t) => docLabel(l10n, t)).join('، ')),
+                            icon: Icons.restart_alt_rounded,
+                            color: FenakColors.warning,
+                          ),
+                          const SizedBox(height: FenakSpacing.md),
+                        ],
+                        if (vm.loadError != null) ...[FormErrorBanner(message: errorText(l10n, vm.loadError!))],
+                        Text(l10n.docsIdentityLabel, style: text.titleSmall),
+                        const SizedBox(height: FenakSpacing.sm),
+                        SegmentedButton<IdentityOption>(
+                          key: const Key('docs-identity'),
+                          segments: [
+                            ButtonSegment(value: IdentityOption.idCard, label: Text(l10n.docsIdCard)),
+                            ButtonSegment(value: IdentityOption.licence, label: Text(l10n.docsLicence)),
+                          ],
+                          selected: {vm.identity},
+                          onSelectionChanged: vm.busy || !s.canUpload ? null : (v) => vm.identity = v.first,
                         ),
                         const SizedBox(height: FenakSpacing.md),
+                        for (final t in vm.required)
+                          _DocTile(
+                            type: t,
+                            onTake: (g) => _take(context, t, fromGallery: g),
+                          ),
+                        for (final t in VerificationViewModel.optional)
+                          _DocTile(
+                            type: t,
+                            optional: true,
+                            onTake: (g) => _take(context, t, fromGallery: g),
+                          ),
+                        const SizedBox(height: FenakSpacing.md),
+                        FormErrorBanner(message: vm.submitError == null ? null : errorText(l10n, vm.submitError!)),
+                        FenakButton(
+                          key: const Key('docs-submit'),
+                          label: l10n.docsSubmit,
+                          icon: Icons.send_rounded,
+                          size: FenakButtonSize.large,
+                          loading: vm.submitting,
+                          onPressed: vm.canSubmit ? () => _submit(context) : null,
+                        ),
                       ],
-                      if (vm.loadError != null) ...[FormErrorBanner(message: errorText(l10n, vm.loadError!))],
-                      Text(l10n.docsIdentityLabel, style: text.titleSmall),
-                      const SizedBox(height: FenakSpacing.sm),
-                      SegmentedButton<IdentityOption>(
-                        key: const Key('docs-identity'),
-                        segments: [
-                          ButtonSegment(value: IdentityOption.idCard, label: Text(l10n.docsIdCard)),
-                          ButtonSegment(value: IdentityOption.licence, label: Text(l10n.docsLicence)),
-                        ],
-                        selected: {vm.identity},
-                        onSelectionChanged: vm.busy || !s.canUpload ? null : (v) => vm.identity = v.first,
-                      ),
-                      const SizedBox(height: FenakSpacing.md),
-                      for (final t in vm.required)
-                        _DocTile(
-                          type: t,
-                          onTake: (g) => _take(context, t, fromGallery: g),
-                        ),
-                      for (final t in VerificationViewModel.optional)
-                        _DocTile(
-                          type: t,
-                          optional: true,
-                          onTake: (g) => _take(context, t, fromGallery: g),
-                        ),
-                      const SizedBox(height: FenakSpacing.md),
-                      FormErrorBanner(message: vm.submitError == null ? null : errorText(l10n, vm.submitError!)),
-                      FenakButton(
-                        key: const Key('docs-submit'),
-                        label: l10n.docsSubmit,
-                        icon: Icons.send_rounded,
-                        size: FenakButtonSize.large,
-                        loading: vm.submitting,
-                        onPressed: vm.canSubmit ? () => _submit(context) : null,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -210,6 +218,17 @@ class _DocTile extends StatelessWidget {
               const SizedBox(height: FenakSpacing.sm),
               LinearProgressIndicator(value: up.progress == 0 ? null : up.progress),
             ],
+            if (up.rejected != null) ...[
+              const SizedBox(height: FenakSpacing.sm),
+              Text(
+                switch (up.rejected!) {
+                  LocalReject.tooLarge => l10n.docPdfTooLarge,
+                  LocalReject.notPdf => l10n.docNotPdf,
+                },
+                key: Key('doc-$key-rejected'),
+                style: text.bodySmall?.copyWith(color: FenakColors.emergency),
+              ),
+            ],
             if (up.warnings.contains('retake_clearer_photo')) ...[
               const SizedBox(height: FenakSpacing.sm),
               Text(
@@ -227,6 +246,14 @@ class _DocTile extends StatelessWidget {
                 variant: FenakButtonVariant.secondary,
                 onPressed: canChange ? () => vm.retry(type) : null,
               )
+            else if (type == DocType.experienceProof)
+              FenakButton(
+                key: Key('doc-$key-pick'),
+                label: done ? l10n.docReplacePdf : l10n.docChoosePdf,
+                icon: Icons.picture_as_pdf_outlined,
+                variant: done ? FenakButtonVariant.secondary : FenakButtonVariant.primary,
+                onPressed: canChange ? () => onTake(false) : null,
+              )
             else
               FenakButton(
                 key: Key('doc-$key-take'),
@@ -235,7 +262,7 @@ class _DocTile extends StatelessWidget {
                 variant: done ? FenakButtonVariant.secondary : FenakButtonVariant.primary,
                 onPressed: canChange ? () => onTake(false) : null,
               ),
-            if (!type.cameraOnly && up.phase != UploadPhase.failed) ...[
+            if (!type.cameraOnly && type != DocType.experienceProof && up.phase != UploadPhase.failed) ...[
               const SizedBox(height: FenakSpacing.sm),
               FenakButton(
                 key: Key('doc-$key-gallery'),
